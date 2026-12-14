@@ -1,0 +1,14 @@
+{
+  "name": "ussd-flow-mock-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "jsdom interaction tests for the USSD prototype",
+  "scripts": {
+    "test": "node interaction.test.js && node smoke.test.js",
+    "test:interaction": "node interaction.test.js",
+    "test:smoke": "node smoke.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}

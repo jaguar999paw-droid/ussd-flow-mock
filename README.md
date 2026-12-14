@@ -1,234 +1,254 @@
-# About USSD Flow mock app
+# USSD Flow Mock — Enhanced M-PESA Payment Prototype
 
-Hi there :), welcome.
-This is a simple app designed for technical and non technical users. The objective is to provide a tool to wire USSD flows for visual demos very quickly and without the need to have more than a shallow JavaScript knowledge and/or a keen eye and smart hands . If you're a seasoned engineer you may understand the code flow by reading it without going through the documentation; otherwise take a look at the guide below.
+A dependency-free JavaScript/HTML/CSS simulator for **realistic USSD payment flows**. It runs in a browser, uses an on-screen feature-phone keypad, and mimics the prompt-by-prompt rhythm of Safaricom M-PESA (`*123#` / `*334#`) without calling any real API.
 
-Improvements, cleanup and more details will come time to time.  
-A Basic flow is added by default for you to have a "template".
+This fork adds a **streamlined payment methodology**: fewer levels, payment shortcuts, and a keypad that behaves like the real thing (delete one, delete all, back, copy, symbols).
 
-> **note:**
-> The sample flow file and the examples here are written in plain old ES5 (with the exception of [template literals](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals)) so that anyone with basic JS knowledge can understand it and avoid dealing with the complexity of TDZ, destructuring, spread operator and other ES6+ stuff, but nothing stops you from writing it in ES6+ style if you want.
+> This is a teaching/demo prototype. No real money moves and no real PIN is verified.
 
-## See it in action
+---
 
-No dependencies required.
+## Quick start
 
-<details>
-  <summary>In your local machine</summary>
-  <ol>
- <li>Download this repository code in your computer</li>
- <li>Open the <code>/src/index.html</code> file in your preferred browser</li>
- <li>Voilà</li>
- </ol>
-</details>
+There is no build step and no npm install required for the app itself.
 
-<details>
-  <summary>Online demo</summary>
-<a href="https://jaxolotl.github.io/ussd-flow-mock/src/index.html" target="_blank">See the demo flow here</a>
-</details>
+```bash
+# from the project root
+cd src
+python3 -m http.server 8080
+```
 
-<br/>
+Open:
 
-> **note:**
-> In the first menu only option 1 flow is defined, you can play with the code to add the other ones or change it as you please.
+| Page | Purpose |
+| --- | --- |
+| `http://localhost:8080/enhanced_index.html` | **Enhanced flow** (this fork's new payment methodology) |
+| `http://localhost:8080/index.html` | Baseline flow, kept intact for comparison |
+| `http://localhost:8080/demo.html` | Side-by-side presentation view |
 
-## How to define a flow
+Or use the helper scripts:
 
-- The flow system consists in a combination of simple display functions and arrays.
-- There's only one mandatory display `function` named `displayHomeMenu` (see [here](#the-display-functions))
-- Each display `function` should return a `render` `function` (see [here](#the-render-function))
-- All subsequent display functions are optional and they're part of the flow you'll design
+```bash
+./start.sh     # starts the server on :8080 and prints the URLs
+./stop.sh      # stops it
+```
 
-### Learning by doing
+Serving over HTTP matters: `file://` works for most screens, but `sessionStorage`/`localStorage` behaviour is more reliable from a server.
 
-Theory tends to be hermetic, let's see the minimum information required and then proceed with some concrete examples based on the sample flow provided on the demo.
+---
 
-#### The display functions
+## What changed in this fork
 
-These are the functions of your flow, they are very simple and there's only one mandatory function to define, the `displayHomeMenu`, every other function is up to you and it will depend on the flow you want to design. The rules are simple:
+| Area | Baseline (`index.html`) | Enhanced (`enhanced_index.html`) |
+| --- | --- | --- |
+| Confirm step | Separate “Confirm Transaction” menu | Confirmation folded into the PIN prompt |
+| Send Money entry | Home → Send menu → phone | Home → phone (recent contacts inline) |
+| PayBill | Lipa menu → business → account → amount → confirm → PIN | Business → account → amount → confirm+PIN |
+| Buy Goods | Lipa menu → till → amount → confirm → PIN | Till → amount → confirm+PIN |
+| Shortcuts | None | `*1` Fuliza, `*2` PayBill, `*3` Till, `*4` Repeat |
+| Keypad editing | Del / Clear / Back | Del one, CLR all, Back, Copy, symbol strip |
+| Menus | Number key + Send | Number key, tap a row, or arrows + OK |
 
-##### Naming convention
+The baseline is deliberately untouched so you can demonstrate the UX gap.
 
-I propose to use the prefix "display" (e.g. `displayProducts`, `displayPets`) but it's just an arbitrary convention, you can use whatever name you want (e.g. `doTheListThing`, `x`)
+---
 
-##### Display functions definition
+## Payment shortcuts
 
-All display functions MUST return the render function. (see [here](#the-render-function) for details)
+Type the shortcut at the main menu (or any screen — it starts a clean session).
+
+| Shortcut | Opens | Fields collected |
+| --- | --- | --- |
+| `*1` | Fuliza | Borrow/Repay → amount → PIN |
+| `*2` | Pay Bill | Business → account → amount → PIN |
+| `*3` | Buy Goods / Till | Till → amount → PIN |
+| `*4` | Repeat last payment | PIN only (restores recipient/till/bill + amount) |
+| `*0` | Contextual help | — |
+| `*9` | Main menu | — |
+| `**` | Pause session + resume code | — |
+| `*` (single) | Back one screen | — |
+
+`*4` only stores non-sensitive payment details: recipient/till/bill, account and amount. The PIN is never saved.
+
+---
+
+## The streamlined payment methodology
+
+### Before (baseline)
+
+```
+Home
+ └─ 1 Send Money
+     └─ 1 To New Number
+         ├─ Enter phone
+         ├─ Enter amount
+         ├─ Confirm Transaction   ← extra level
+         │   └─ 1 Accept
+         ├─ Enter PIN
+         ├─ Processing
+         └─ Success
+```
+
+### After (enhanced)
+
+```
+Home
+ └─ 1 Send Money
+     ├─ Enter phone  (0 = recent contacts)
+     ├─ Enter amount
+     ├─ Confirm + Enter PIN  ← summary shown once, no extra menu
+     ├─ Processing (1.5 s)
+     └─ Success
+```
+
+Principles applied:
+
+1. **Ask only for what the transaction needs.**
+   - P2P: recipient + amount + PIN.
+   - PayBill: business + account + amount + PIN.
+   - Till: till + amount + PIN.
+   - Airtime: number (optional) + amount + PIN.
+   - Withdraw: agent + amount + PIN.
+   - Fuliza: amount + PIN.
+2. **Confirmation is a prompt, not a screen.** “Send KES 1,000 to …? Enter M-PESA PIN” is how a real USSD confirmation reads. There is no separate Accept menu.
+3. **Shortcuts replace navigation levels.** `*2` goes straight to PayBill; `*4` repeats the last payment and skips recipient + amount entirely.
+4. **Recent contacts live inside the phone prompt.** Press `0` + Send instead of adding a “Recent / Favourites / QR” submenu.
+5. **Errors return to the same field** after a short overlay, not to the start of the flow.
+
+Prompts per payment:
+
+| Payment | Baseline prompts | Enhanced prompts |
+| --- | --- | --- |
+| Send to new number | 8 | 6 |
+| Repeat last payment | 8 | 4 |
+| PayBill | 8 | 6 |
+| Buy Goods | 7 | 5 |
+| Airtime | 6 | 5 |
+
+(Prompts include processing and result; processing is 1.5 s instead of 2.5 s.)
+
+---
+
+## Keypad and interactivity
+
+The enhanced screen has a realistic soft-key layout plus a symbol strip:
+
+| Control | What it does |
+| --- | --- |
+| `⌫ Del` | Deletes **one** character. Long-press deletes all. |
+| `CLR` | Deletes **all** characters in the current field. |
+| `‹ Back` | Previous screen (restores the previous inputs). |
+| `⧉ Copy` | Copies the current screen, including transaction reference. |
+| `Send ▸` / `#` | Submit input; in a menu, activates the highlighted row. |
+| `?` / `*0` | Contextual help for the current screen. |
+| `☰` / `*9` | Main menu. |
+| `OK` (green) | Same as Send. |
+| `‹` (red) | Back (enhanced) / end session (baseline). |
+| `↑` `↓` | Move the menu highlight; `OK`/Enter activates it. |
+| Symbol strip | `+ − . / @ _ * #` for account numbers and `+254` phone numbers. |
+| Long-press `0` | Types `+` (international format). |
+| Long-press `*` | Opens help. |
+
+Input behaviour:
+
+- **Phone:** digits and a leading `+`; live formatting (`0712 345 678`, `+254 712 345 678`).
+- **Amount:** digits only, thousands separators shown while typing (`5,000`).
+- **PIN:** masked (`••••`), capped at 4 digits, never stored or copied.
+- **Account:** letters, digits and `+ - . / @ _ * #`.
+- **Menu:** one keypress selects immediately (no Send), rows are tappable, or use arrows + OK.
+- **Physical keyboard:** `0–9`, `*`, `#`, `+`, letters in account/text fields, `Backspace` (delete one), `Delete` (clear), `Enter` (send), `Esc` (back), arrow keys (menu).
+- **Haptics:** short vibration on key press where supported.
+
+---
+
+## Data minimisation and privacy
+
+- Only the fields required by the chosen payment are requested.
+- The PIN is held in memory for one submission and then set to `null`; it is never written to `localStorage`, `sessionStorage`, the resume token, or the clipboard.
+- `*4` stores only: type of payment, recipient/till/bill, account number and amount.
+- Recent contacts and favourite amounts are local browser preferences only.
+- “My Account → Manage” or **Settings → Clear Saved Data** erases everything.
+- Copy intentionally includes the screen text (including the reference) but never the PIN field.
+
+---
+
+## Project structure
+
+```
+src/
+├── enhanced_index.html   # enhanced phone UI + keypad
+├── index.html            # baseline phone UI (unchanged flow)
+├── demo.html             # side-by-side presentation page
+└── assets/
+    ├── main.js           # shared engine: input buffer, actions, copy, hints,
+    │                     # navigation stack, shortcuts, accessibility, prefs
+    ├── enhanced_flow.js  # streamlined M-PESA flow (this fork)
+    ├── mpesa_flow.js     # baseline M-PESA flow
+    └── style.css         # phone chrome, screen, keypad, symbol strip
+tests/
+├── interaction.test.js   # jsdom assertions for typing, shortcuts, copy, menus
+└── smoke.test.js         # exercises every branch of both flows
+```
+
+### How a screen works
+
+A display function pushes a screen and calls `render`:
 
 ```javascript
-function displayWhatever () {
+function displayEnterAmount() {
+  pushScreen('enter_amount', 'Enter Amount');
   return render({
-    content: `The whatever content`,
-    dataset: theWhateverDataset,
-    status: `the status`
-  })
+    content: `Send Money
+To: ${name}
+Enter amount (KES)`,
+    dataset: handleAmountInput,   // function = free-text input
+    status: 'answerStandby'
+  });
 }
 ```
 
-#### The render `function`
+- `dataset` as an **array** = menu; as a **function** = input handler called with `getLastUserInput()`.
+- `status`: `options` (menu), `answerStandby` (input), `final` (receipt), `transition` (processing).
+- `pushScreen` feeds the breadcrumb and the back stack (`window.SCREEN_MAP` maps IDs to functions).
 
-The render `function` accepts an object argument to tells the app the following:
+### Adding a payment shortcut
 
-- what to show: `content`
-- which is the data to control the next move: `dataset`
-- which is the display status: `status`
+1. Add the display function in `enhanced_flow.js`.
+2. Add an entry to `window.SCREEN_MAP` in `main.js` if Back must restore it.
+3. Add a `case '*N'` in `handleStarShortcut` (or call `jumpToShortcut('startMyPayment')`).
+4. Update the hint bar in `renderHints` and the help text in `defaultHelpText`.
 
-##### `content` property
+Build the transaction summary with a builder (`buildPayBillTx`, etc.), set `session.tx`, then call `displayReviewPIN()`. `completeTransaction()` handles processing, the reference, the receipt and the `*4` snapshot.
 
-Any arbitrary string you want to print on the display. No particular limitations with this except for very lengthy strings not being displayed nicely; up to 20 consecutive chars with no spaces are beautifully displayed but it will depend on the viewport size.
+---
 
-##### `dataset` property
+## Tests
 
-Two kind of datasets (Array, Function) are supported and have a specific restriction.
-
-###### `dataset` : `Array` of objects
-
-It must be an array of objects where each object is an item of a list of options and should contain two properties:
-
-- `title`: A `string` with the option text
-- `confirm`: a display `function` to be invoked when the option is selected
-
-Each entry of the dataset has an implicit numeric index starting from 0, this index will be used when you select an option number on the "answer/send"  action.  
-
-If you use the `datasetToList` helper (as shown below), it will return a string to be used for the content using the index as prefix for each option item. An empty entry won't be rendered allowing you to define non-consecutive options (e.g. starting from 1 instead of 0, or skipping a number, like 1,2,4,7)
-
-```javascript
-const home = [
-  null, // empty entry to display a menu starting from 1 instead of 0
-  { title: "Request a shipment", confirm: displaySenders }, // an option with a confirm action `displaySenders` defined elsewhere
-  { title: "Check shipment status" }, // an option with no confirm action, no-op
-  { title: "Repeat recent jobs" }, // no-op
-  { title: "Register new user or location" }, // no-op
-  { title: "Help / Other services" }, // no-op
-]
-
-function displayHomeMenu {
-  return render({
-    content: `Menu
-    ${datasetToList(home)}`,
-    dataset: home
-  })
-}
+```bash
+cd tests
+npm install
+npm test
 ```
 
-<table>
-  <tr>
-    <th width="20%"> </th>
-    <th width="20%"> Home menu </th>
-    <th width="20%"> Answer prompt </th>
-    <th width="20%"> Option selection </th>
-    <th width="20%"> Sender menu </th>
-  </tr>
-  <tr>
-    <td> status </td>
-    <td> `options` </td>
-    <td> `answerStandby` </td>
-    <td> `answering` </td>
-    <td> `options` </td>
-  </tr>
-  <tr>
-    <td> screenshot </td>
-    <td><img src="docs/home_sample_01.png" /></td>
-    <td><img src="docs/answer_prompt.png" /></td>
-    <td><img src="docs/answer_choice.png" /></td>
-    <td><img src="docs/senders_sample.png" /></td>
-  </tr>
-  <tr>
-    <td>explanation</td>
-    <td>Default home menu is displayed</td>
-    <td>User clicked on the "Answer" action and the answer selection page is displayed automatically</td>
-    <td>User types the number 1 on the num pad of the UI corresponding to the option 1 of the home menu</td>
-    <td>The option 1 has a `confirm` value assigned to the `displaySenders` display function which is invoked and the
-      content displayed</td>
-  </tr>
-</table>
+Coverage includes:
 
-###### `dataset` : `Function` detail
+- Baseline typing, formatting, delete/clear, error overlay.
+- Enhanced: direct phone entry, combined confirm + PIN, receipt with reference.
+- `*1` Fuliza, `*2` PayBill, `*3` Till, `*4` repeat.
+- Symbol `+` and `+254` formatting, account letters/symbols, copy button.
+- Tappable menu rows and arrow + Enter selection.
+- Pause/resume token round-trip.
 
-The previous flow is designed when you have a preset of options for the user to select. What if you need arbitrary actions? Let's say instead of having predefined option numbers you want to simulate entering an arbitrary value and whatever value you type the same "page" will be displayed after that.
+---
 
-```javascript
-function displayArbitrarySender () {
-  return render({
-    content: "Enter sender phone number",
-    dataset: displayPickupLocations, // note! it's the reference of a function!
-    status: 'answerStandby' // see status property explanation
-  })
-}
+## Demo view
 
-function displayPickupLocations () {
-  return render({
-    content: `Enter pickup location
-    ${datasetToList(pickUpLocations)}`,
-    dataset: pickUpLocations
-  })
-}
+Open `demo.html` for a presentation layout with the baseline and enhanced phones side by side, metrics and a shortcuts legend.
 
-var pickUpLocations = [
-  { title: "Saved location 1", confirm: displayReceivers },
-  { title: "Saved location 2", confirm: displayReceivers },
-  { title: "Saved location 3", confirm: displayReceivers },
-  { title: "Find public location near me", confirm: displayArbitraryPickupLocationCode },
-  { title: "Enter a location code", confirm: displayArbitraryPickupLocationCode },
-  { title: "MTN branch code", confirm: displayArbitraryPickupLocationCode },
-]
-```
+---
 
-<table>
-  <tr>
-    <th width="25%"> </th>
-    <th width="25%"> Enter number </th>
-    <th width="25%"> Typing number </th>
-    <th width="25%"> confirm action invoked </th>
-  </tr>
-  <tr>
-    <td> status </td>
-    <td> `answerStandby` </td>
-    <td> `answering` </td>
-    <td> `options` </td>
-  </tr>
-  <tr>
-    <td> screenshot </td>
-    <td><img src="docs/enter_sender_number.png" /></td>
-    <td><img src="docs/typing_sender_number.png" /></td>
-    <td><img src="docs/pickup_location.png" /></td>
-  </tr>
-  <tr>
-    <td>explanation</td>
-    <td>Enter sender page is displayed</td>
-    <td>User types an arbitrary value and hits "Send"</td>
-    <td>The dataset is defined as a function so the `displayPickupLocations` is invoked and the content displayed</td>
-  </tr>
-</table>
+## Credits
 
-##### `status` property
+Built on [`ussd-flow-mock`](https://github.com/Jaxolotl/ussd-flow-mock) by Javier Valderrama (MIT). Enhanced payment flow, shortcuts, keypad and documentation developed in this fork: [`jaguar999paw-droid/ussd-flow-mock`](https://github.com/jaguar999paw-droid/ussd-flow-mock).
 
-The status property control how the content will be displayed and which actions are available. There are 3 values available (`options`, `answerStandby`, `final`) for you to use (of course there are more but they are for internal purpose, I wouldn't recommend you to use them)
-
-<table>
-  <tr>
-    <th width="33%"> `options`</th>
-    <th width="33%"> `answerStandby` </th>
-    <th width="33%"> `final` </th>
-  </tr>
-  <tr>
-    <td> <img src="docs/home_sample_01.png" /> </td>
-    <td><img src="docs/enter_sender_number.png" /></td>
-    <td><img src="docs/thanks.png" /></td>
-  </tr>
-  <tr>
-    <td>This is the default status if you don't pass along an explicit one, it'll infer you're presenting a list of options each one of them with a numeric value to be selected.</td>
-    <td>This is for an arbitrary value to be sent</td>
-    <td>This is for a final page, no other actions can be performed except for "Quit" which will take you back to the home page</td>
-  </tr>
-</table>
-
-## Writing your own flow
-
-You can replace the `sample_flow.js` file referent in the [index.html](src/index.html) at line 75 ( see the `<!-- REPLACE THE SAMPLE FLOW FILE WITH YOURS-->` comment) with another file, OR you can edit the [sample_flow.js](src/assets/sample_flow.js) file with your own code, is up to you.
-
-## Show me some action please!
-
-[See it in action here](https://jaxolotl.github.io/ussd-flow-mock/src/index.html)
-
-PS. If something's not working or you have any suggestion, please go to the repo and file an issue so I can track it. Thanks in advance.
+MIT licensed. See [LICENSE](LICENSE).

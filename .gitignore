@@ -1,1 +1,3 @@
 /untracked/
+node_modules/
+.server_pid
