@@ -38,7 +38,7 @@ menu. The M-PESA pages and their payment flows were not touched.
 | `src/assets/img/` | New. Nine original assets: four JPEG wallpapers, three JPEG posters, a PNG logo and a PNG cassette (~300 KB total). JPEG/PNG are used for the widest browser support. |
 | `tools/gen_kadunda_art.py` | New. Reproducible Pillow generator for the wallpapers, posters and logo. Images are original, so there are no third-party credits. |
 | `src/kadunda.html` | Links the panel stylesheet and script; strict CSP unchanged. |
-| `tests/kadunda.test.js` | Now loads all three scripts, walks boot → wrong PIN → unlock → Home Page → Apps, and covers every panel, the dialer and the image assets. 123 assertions. |
+| `tests/kadunda.test.js` | Now loads all three scripts, walks boot → wrong PIN → unlock → Home Page → Apps, and covers every panel, the dialer and the image assets. 125 assertions. |
 | `tests/security.test.js` | Tamper fixture corrected so the contact-name render check exercises the field the recent-contacts screen displays; all 33 checks pass. |
 | `~/.shortcuts/kadunda` (outside repo) | Termux:Widget starter that brings up the local server and Tailscale Funnel in the background; `status`/`stop`/`log` subcommands. |
 | `tests/package.json` | `npm test` still runs all four suites; `test:kadunda` remains available. |
@@ -171,7 +171,7 @@ Ran from `tests/`:
 node interaction.test.js   # 48 passed, 0 failed
 node security.test.js      # 33 passed, 0 failed
 node smoke.test.js         # 19 branches, crash=false
-node kadunda.test.js       # 123 passed, 0 failed
+node kadunda.test.js       # 125 passed, 0 failed
 ```
 
 The KADUNDA suite now checks the boot overlay and skip key, wrong-PIN shake and
@@ -272,6 +272,30 @@ Checkpoint first: the whole milestone was committed (`e53cf98`), tagged
 
 Suites after the pass: interaction 48/48 · security 33/33 · smoke 19
 branches crash=false · kadunda **123/123**.
+
+## 9d. User's newest photos integrated (replace + add)
+
+Six photos the owner dropped into `src/assets/` were inspected, resized
+(max 900 px on the long edge for walls, EXIF stripped) and landed in
+`src/assets/img/`; the loose originals were removed from `src/assets/`
+(avoiding ~2.8 MB of duplicates and camera metadata in the repo).
+
+- **Replaced:** generated `wall-lcd` (LCD texture) → `wall-lakeside`
+  (sunny lakeside road), `wall-paper` (paper grain) → `wall-rain`
+  (Android-umbrella rain), and `poster-static` → `poster-map`
+  (world-map sticker; seed film retitled "Atlas in Colour", same id/rating).
+- **Added:** `wall-heli` (helicopter), `wall-guard` (soldier portrait),
+  `wall-mono` (B&W portrait). Wallpaper set is now seven:
+  sunset, city, lakeside, rain, heli, guard, mono.
+- Wiring updated everywhere a wallpaper id is named: `K_WALLS` + labels,
+  `.display`/`.kLock` CSS, saver `.wall-*` classes + JS map, boot logo
+  lookup, Settings picker (row now wraps), service-worker cache
+  (`kdn-v1` → `kdn-v2`). Stored `lcd`/`paper`/`grid` settings migrate to
+  Sunset via the existing `K_WALLS.includes` guard.
+  `tools/gen_kadunda_art.py` no longer emits the retired files.
+- Suites: interaction 48/48 · security 33/33 · smoke 19 · kadunda **125/125**
+  (new checks: retired ids gone from Settings, heli selectable, twelve
+  images present, new saver classes styled).
 
 ## 10. Known limitations
 

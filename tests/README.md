@@ -39,18 +39,18 @@ physical keyboard.
 - Fuliza shortcut and repeat-last-payment
 - Pause → resume-token round trip
 
-`kadunda.test.js` (123 assertions):
+`kadunda.test.js` (125 assertions):
 - Boot overlay, skip key, wrong PIN and unlock; boot logo uses a wallpaper photo
 - Home Page → Apps transition, Home Page greeting and feature image
 - Middle nav-pad Apps key toggles the app grid; keyboard AppMenu key too
-- App grid clock/dock, cardinal navigation, five themes and four photo wallpapers
+- App grid clock/dock, cardinal navigation, five themes and seven photo wallpapers
 - Screensaver shows the selected wallpaper photo
 - Retired Grid wallpaper absent from Settings
 - Compact sizing tiers (short and narrow screens) present in the stylesheets
 - Every rich panel: music, movies, files, games, calculator, calendar, alarm,
   ringtones, messages/chat, contacts, profiles, settings, secret codes, tailnet
 - Dialer, demo call and call log
-- Presence of the nine local JPEG/PNG assets
+- Presence of the twelve local JPEG/PNG assets
 
 ## Run
 
@@ -65,7 +65,7 @@ Expected output ends with:
 === RESULT: 48 passed, 0 failed ===
 === SECURITY RESULT: 33 passed, 0 failed ===
 SMOKE: 19 branches exercised, crash=false
-=== KADUNDA RESULT: 123 passed, 0 failed ===
+=== KADUNDA RESULT: 125 passed, 0 failed ===
 ```
 
 ## Notes

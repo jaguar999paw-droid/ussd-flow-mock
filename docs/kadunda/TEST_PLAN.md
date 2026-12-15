@@ -25,7 +25,7 @@ Expected at the time of writing:
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 123 passed, 0 failed |
+| kadunda | 125 passed, 0 failed |
 
 The two former security failures (`favourite amounts are integers only` and
 `tampered contact name is escaped on render`) are fixed: the stored-favourites
@@ -38,7 +38,7 @@ the Snake stage is opened, driven and closed without jsdom logging a missing
 canvas implementation. It also concatenates the three KADUNDA scripts into one
 `window.eval` so they share the browser's global lexical scope, then walks
 boot → wrong PIN → unlock → Home Page → Apps before exercising the panels. The
-nine local JPEG/PNG assets are checked for existence and non-trivial size.
+twelve local JPEG/PNG assets are checked for existence and non-trivial size.
 
 ## 2. Manual — single device
 

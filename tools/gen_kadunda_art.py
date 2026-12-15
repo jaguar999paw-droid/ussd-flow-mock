@@ -447,12 +447,13 @@ def save(img, name):
 
 
 if __name__ == "__main__":
+    # NOTE (Dec 2026): wall-lcd, wall-paper and poster-static are retired —
+    # replaced by the user's own photos (wall-lakeside/rain/heli/guard/mono,
+    # poster-map), which are resized copies in src/assets/img/, not generated
+    # here. Running this script no longer emits the retired files.
     save(wall_sunset(), "wall-sunset.jpg")
     save(wall_city(), "wall-city.jpg")
-    save(wall_lcd(), "wall-lcd.jpg")
-    save(wall_paper(), "wall-paper.jpg")
     save(art_logo(), "art-logo.png")
     save(art_cassette(), "art-cassette.png")
     save(poster_neon(), "poster-neon.jpg")
     save(poster_boda(), "poster-boda.jpg")
-    save(poster_static(), "poster-static.jpg")

@@ -154,12 +154,16 @@ function typePin(dom, pin) {
 
   console.log('\n=== KADUNDA: settings, themes and wallpapers ===');
   check('settings offer five themes', dom.window.document.querySelectorAll('.kpTheme').length === 5);
-  check('settings offer four photo wallpapers', dom.window.document.querySelectorAll('.kpWall').length === 4);
+  check('settings offer seven photo wallpapers', dom.window.document.querySelectorAll('.kpWall').length === 7);
   check('the retired graph wallpaper is gone', !/data-pact="wl:grid"/.test(dom.window.document.querySelector('.content').innerHTML));
+  check('retired lcd/paper wallpapers are replaced by photos', !dom.window.document.querySelector('[data-pact="wl:lcd"]') && !dom.window.document.querySelector('[data-pact="wl:paper"]') && !!dom.window.document.querySelector('[data-pact="wl:lakeside"]'));
   click(dom, '[data-pact="wl:city"]');
   await sleep(20);
   check('image wallpaper can be selected', dom.window.__kadunda().wall === 'city', dom.window.__kadunda().wall);
   check('wallpaper is applied to the body', dom.window.document.body.getAttribute('data-kwall') === 'city');
+  click(dom, '[data-pact="wl:heli"]');
+  await sleep(20);
+  check('newest-photo wallpaper can be selected', dom.window.__kadunda().wall === 'heli' && dom.window.document.body.getAttribute('data-kwall') === 'heli');
   click(dom, '[data-pact="wl:sunset"]');
   await sleep(10);
   dom.window.__kadundaTest.setTheme('amber');
@@ -375,19 +379,19 @@ function typePin(dom, pin) {
   const html = fs.readFileSync(path.join(SRC, 'kadunda.html'), 'utf8');
   check('panel script is linked', /assets\/kadunda_panels\.js/.test(html));
   check('panel stylesheet is linked', /assets\/kadunda_panels\.css/.test(html));
-  const imgs = ['wall-sunset', 'wall-city', 'wall-lcd', 'wall-paper', 'art-logo', 'art-cassette', 'poster-neon', 'poster-boda', 'poster-static'];
+  const imgs = ['wall-sunset', 'wall-city', 'wall-lakeside', 'wall-rain', 'wall-heli', 'wall-guard', 'wall-mono', 'art-logo', 'art-cassette', 'poster-neon', 'poster-boda', 'poster-map'];
   const sizes = imgs.map((n) => {
     const p = path.join(SRC, 'assets/img', n + (n.startsWith('art-') ? '.png' : '.jpg'));
     return fs.existsSync(p) ? fs.statSync(p).size : 0;
   });
-  check('all nine local images exist', sizes.every((n) => n > 1000), JSON.stringify(sizes));
+  check('all twelve local images exist', sizes.every((n) => n > 1000), JSON.stringify(sizes));
   check('home page shows a real image', !!dom.window.document.querySelector('#kHomePage img'));
   check('middle Apps key is wired in the page', /id="kAppsKey"[^>]*data-key="apps"/.test(html));
   const panelsCss = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_panels.css'), 'utf8');
   const flowCss = fs.readFileSync(path.join(SRC, 'assets', 'kadunda.css'), 'utf8');
   check('boot progress runs the longer animation', /kBootLoad 6000ms/.test(panelsCss));
   check('screen layers are styled as distinct bands', /\.kHead \{/.test(flowCss) && /\.kFoot \{/.test(flowCss) && /\.kBrand \{/.test(flowCss));
-  check('screensaver photos are styled per wallpaper', /\.kSaverBg\.wall-sunset/.test(flowCss) && /\.kSaverBg\.wall-city/.test(flowCss));
+  check('screensaver photos are styled per wallpaper', /\.kSaverBg\.wall-sunset/.test(flowCss) && /\.kSaverBg\.wall-city/.test(flowCss) && /\.kSaverBg\.wall-lakeside/.test(flowCss) && /\.kSaverBg\.wall-mono/.test(flowCss));
   check('very-short and narrow sizing tiers exist', /@media \(max-height: 640px\)/.test(panelsCss) && /@media \(max-width: 340px\)/.test(panelsCss));
   const flowJs = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_flow.js'), 'utf8');
   check('built-in chiptunes are synthesised in code', /K_TUNES = \{/.test(flowJs) && /function kPlayTune/.test(flowJs) && /function kStopTune/.test(flowJs));

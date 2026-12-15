@@ -18,17 +18,38 @@ body[data-app-mode="kadunda"][data-kwall="city"] .display {
   background-size: cover;
   background-position: center;
 }
-body[data-app-mode="kadunda"][data-kwall="lcd"] .display {
+body[data-app-mode="kadunda"][data-kwall="lakeside"] .display {
   background-image:
-    linear-gradient(rgba(2, 10, 5, 0.35), rgba(2, 10, 5, 0.55)),
-    url("img/wall-lcd.jpg");
+    linear-gradient(rgba(4, 14, 10, 0.28), rgba(4, 14, 10, 0.50)),
+    url("img/wall-lakeside.jpg");
   background-size: cover;
   background-position: center;
 }
-body[data-app-mode="kadunda"][data-kwall="paper"] .display {
+body[data-app-mode="kadunda"][data-kwall="rain"] .display {
   background-image:
-    linear-gradient(rgba(250, 244, 226, 0.35), rgba(240, 230, 204, 0.55)),
-    url("img/wall-paper.jpg");
+    linear-gradient(rgba(6, 18, 6, 0.30), rgba(6, 18, 6, 0.52)),
+    url("img/wall-rain.jpg");
+  background-size: cover;
+  background-position: center;
+}
+body[data-app-mode="kadunda"][data-kwall="heli"] .display {
+  background-image:
+    linear-gradient(rgba(4, 12, 18, 0.28), rgba(4, 12, 18, 0.50)),
+    url("img/wall-heli.jpg");
+  background-size: cover;
+  background-position: center;
+}
+body[data-app-mode="kadunda"][data-kwall="guard"] .display {
+  background-image:
+    linear-gradient(rgba(4, 16, 8, 0.32), rgba(4, 16, 8, 0.55)),
+    url("img/wall-guard.jpg");
+  background-size: cover;
+  background-position: center;
+}
+body[data-app-mode="kadunda"][data-kwall="mono"] .display {
+  background-image:
+    linear-gradient(rgba(8, 8, 8, 0.30), rgba(8, 8, 8, 0.52)),
+    url("img/wall-mono.jpg");
   background-size: cover;
   background-position: center;
 }
@@ -134,8 +155,11 @@ body[data-app-mode="kadunda"][data-ktheme="paper"] .kLauncher {
 .kLock.off { animation: kFadeOut 220ms ease-in forwards; }
 .kLock.shake { animation: kShake 380ms ease-in-out; }
 body[data-kwall="city"] .kLock { background-image: linear-gradient(rgba(2, 8, 12, 0.35), rgba(2, 8, 12, 0.72)), url("img/wall-city.jpg"); }
-body[data-kwall="lcd"] .kLock { background-image: linear-gradient(rgba(2, 10, 5, 0.45), rgba(2, 10, 5, 0.78)), url("img/wall-lcd.jpg"); }
-body[data-kwall="paper"] .kLock { background-image: linear-gradient(rgba(30, 26, 18, 0.42), rgba(30, 26, 18, 0.66)), url("img/wall-paper.jpg"); }
+body[data-kwall="lakeside"] .kLock { background-image: linear-gradient(rgba(4, 14, 10, 0.40), rgba(4, 14, 10, 0.72)), url("img/wall-lakeside.jpg"); }
+body[data-kwall="rain"] .kLock { background-image: linear-gradient(rgba(6, 18, 6, 0.42), rgba(6, 18, 6, 0.72)), url("img/wall-rain.jpg"); }
+body[data-kwall="heli"] .kLock { background-image: linear-gradient(rgba(4, 12, 18, 0.40), rgba(4, 12, 18, 0.72)), url("img/wall-heli.jpg"); }
+body[data-kwall="guard"] .kLock { background-image: linear-gradient(rgba(4, 16, 8, 0.44), rgba(4, 16, 8, 0.75)), url("img/wall-guard.jpg"); }
+body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8, 0.42), rgba(8, 8, 8, 0.72)), url("img/wall-mono.jpg"); }
 
 
 .kLockTop { display: flex; justify-content: space-between; font-size: 8.5px; letter-spacing: 0.06em; opacity: 0.9; }
@@ -710,7 +734,8 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpTheme-paper i { background: linear-gradient(90deg, #f4ecd8, #9a8760); }
 .kpTheme-night i { background: linear-gradient(90deg, #6bff9c, #062012); }
 .kpTheme.on { border-color: var(--accent); background: var(--k-hl); font-weight: 700; }
-.kpWallRow { display: flex; gap: 4px; padding: 2px 10px 6px; }
+.kpWallRow { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 10px 6px; }
+.kpWallRow .kpWall { flex: 1 1 28%; }
 .kpWall {
   appearance: none;
   flex: 1 1 0;

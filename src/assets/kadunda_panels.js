@@ -120,7 +120,7 @@ function kBootStart() {
   el.className = 'kBoot';
   el.innerHTML = `
     <div class="kBootScan" aria-hidden="true"></div>
-    <img class="kBootLogo" src="${K.ui.wall === 'sunset' ? 'assets/img/wall-sunset.jpg' : K.ui.wall === 'city' ? 'assets/img/wall-city.jpg' : K.ui.wall === 'lcd' ? 'assets/img/wall-lcd.jpg' : 'assets/img/wall-paper.jpg'}" alt="KADUNDA">
+    <img class="kBootLogo" src="${({ sunset: 'assets/img/wall-sunset.jpg', city: 'assets/img/wall-city.jpg', lakeside: 'assets/img/wall-lakeside.jpg', rain: 'assets/img/wall-rain.jpg', heli: 'assets/img/wall-heli.jpg', guard: 'assets/img/wall-guard.jpg', mono: 'assets/img/wall-mono.jpg' })[K.ui.wall] || 'assets/img/wall-sunset.jpg'}" alt="KADUNDA">
     <div class="kBootName">KADUNDA</div>
     <div class="kBootOs">OS ${kHtmlEsc(K.ui.build)} · ${kHtmlEsc(K.ui.theme)}</div>
     <div class="kBootBar"><span></span></div>
@@ -1107,7 +1107,7 @@ function kSettingsPanel(focus) {
   kPanelOpen('panel_settings', 'Settings', () => {
     const themes = [['nokia', 'Nokia'], ['amber', 'Amber'], ['ice', 'Ice'], ['paper', 'Paper'], ['night', 'Night']]
       .map(([id, label]) => `<button class="kpTheme kpTheme-${id}${K.ui.theme === id ? ' on' : ''}" type="button" data-pact="th:${id}"><i></i><span>${label}</span></button>`).join('');
-    const walls = [['sunset', 'assets/img/wall-sunset.jpg'], ['city', 'assets/img/wall-city.jpg'], ['lcd', 'assets/img/wall-lcd.jpg'], ['paper', 'assets/img/wall-paper.jpg']]
+    const walls = [['sunset', 'assets/img/wall-sunset.jpg'], ['city', 'assets/img/wall-city.jpg'], ['lakeside', 'assets/img/wall-lakeside.jpg'], ['rain', 'assets/img/wall-rain.jpg'], ['heli', 'assets/img/wall-heli.jpg'], ['guard', 'assets/img/wall-guard.jpg'], ['mono', 'assets/img/wall-mono.jpg']]
       .map(([id, img]) => `<button class="kpWall${K.ui.wall === id ? ' on' : ''}" type="button" data-pact="wl:${id}"><img src="${img}" alt=""><span>${kWallLabel ? kWallLabelFor(id) : id}</span></button>`).join('');
     const saver = K_SAVERS.map((s) => `<button class="kpPill${K.ui.saver === s ? ' on' : ''}" type="button" data-pact="sv:${s}">${s === 0 ? 'Off' : s + 's'}</button>`).join('');
     const rings = K_RINGTONES.map((r) => `<button class="kpPill${K.ui.ringtone === r ? ' on' : ''}" type="button" data-pact="rn:${r}">${kRingLabelFor(r)}</button>`).join('');
@@ -1155,7 +1155,7 @@ function kSettingsPanel(focus) {
 }
 
 function kWallLabelFor(id) {
-  return { sunset: 'Sunset', city: 'City', lcd: 'LCD', paper: 'Paper' }[id] || id;
+  return { sunset: 'Sunset', city: 'City', lakeside: 'Lakeside', rain: 'Rain', heli: 'Heli', guard: 'Guard', mono: 'Mono' }[id] || id;
 }
 function kRingLabelFor(id) {
   return { nokia: 'Nokia', beep: 'Beep', mosquito: 'Mosquito', ascend: 'Ascend' }[id] || id;

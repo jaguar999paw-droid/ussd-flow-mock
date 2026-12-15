@@ -926,15 +926,18 @@ function kSeedMovies() {
   return [
     { id: 'mov_neon', title: 'Neon Savanna', year: 1999, poster: 'assets/img/poster-neon.jpg', status: 'want', rating: 0, note: 'Synthwave sunset. Bring headphones.' },
     { id: 'mov_boda', title: 'The Last Boda', year: 2001, poster: 'assets/img/poster-boda.jpg', status: 'want', rating: 0, note: 'One rider, one road, no signal.' },
-    { id: 'mov_static', title: 'Static Night', year: 1998, poster: 'assets/img/poster-static.jpg', status: 'watched', rating: 4, note: 'Channel 3 was never empty.' },
+    { id: 'mov_static', title: 'Atlas in Colour', year: 1998, poster: 'assets/img/poster-map.jpg', status: 'watched', rating: 4, note: 'Every border in one long evening.' },
   ];
 }
 
 // ---------------- UI preferences ----------------
 const K_THEMES = ['nokia', 'amber', 'ice', 'paper', 'night'];
-// Image wallpapers only. The old bright "grid" graph paper is retired so a
-// stored value of "grid" migrates to the default sunset photo on next load.
-const K_WALLS = ['sunset', 'city', 'lcd', 'paper'];
+// Photo wallpapers only. Retired ids ("grid", "lcd", "paper") are not in
+// this list, so stored values migrate to the default sunset photo on load.
+// lakeside/rain/heli/guard/mono are the user's newest photos (Dec 2026),
+// resized + EXIF-stripped into assets/img/; lcd/paper generated textures
+// were replaced by them.
+const K_WALLS = ['sunset', 'city', 'lakeside', 'rain', 'heli', 'guard', 'mono'];
 const K_SAVERS = [0, 10, 20, 60];
 const K_RINGTONES = ['nokia', 'beep', 'mosquito', 'ascend'];
 const K_PROFILES = ['general', 'silent', 'meeting', 'outdoor'];
@@ -1006,7 +1009,7 @@ function kThemeLabel() {
   return { nokia: 'Nokia green', amber: 'Amber LCD', ice: 'Ice blue', paper: 'Paper', night: 'Night green' }[K.ui.theme] || K.ui.theme;
 }
 function kWallLabel() {
-  return { sunset: 'Sunset', city: 'Night city', lcd: 'LCD circuit', paper: 'Paper grain' }[K.ui.wall] || K.ui.wall;
+  return { sunset: 'Sunset', city: 'Night city', lakeside: 'Lakeside road', rain: 'Rain day', heli: 'Heli', guard: 'Guard', mono: 'Mono portrait' }[K.ui.wall] || K.ui.wall;
 }
 function kSaverLabel() {
   return K.ui.saver === 0 ? 'Off' : `${K.ui.saver}s`;
@@ -1195,12 +1198,15 @@ function kSaverShow() {
   el.className = 'kSaver on';
   
   // Add wallpaper background based on current wallpaper
-  const wall = K.ui.wall; // 'sunset' | 'city' | 'lcd' | 'paper'
+  const wall = K.ui.wall; // one of K_WALLS
   const wallImages = {
     'sunset': 'assets/img/wall-sunset.jpg',
     'city': 'assets/img/wall-city.jpg',
-    'lcd': 'assets/img/wall-lcd.jpg',
-    'paper': 'assets/img/wall-paper.jpg'
+    'lakeside': 'assets/img/wall-lakeside.jpg',
+    'rain': 'assets/img/wall-rain.jpg',
+    'heli': 'assets/img/wall-heli.jpg',
+    'guard': 'assets/img/wall-guard.jpg',
+    'mono': 'assets/img/wall-mono.jpg'
   };
   const imgUrl = wallImages[wall] || 'assets/img/wall-sunset.jpg';
   

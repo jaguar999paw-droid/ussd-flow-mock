@@ -501,8 +501,11 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
 }
 .kSaver .kSaverBg.wall-sunset { background-image: url("img/wall-sunset.jpg"); }
 .kSaver .kSaverBg.wall-city { background-image: url("img/wall-city.jpg"); }
-.kSaver .kSaverBg.wall-lcd { background-image: url("img/wall-lcd.jpg"); }
-.kSaver .kSaverBg.wall-paper { background-image: url("img/wall-paper.jpg"); }
+.kSaver .kSaverBg.wall-lakeside { background-image: url("img/wall-lakeside.jpg"); }
+.kSaver .kSaverBg.wall-rain { background-image: url("img/wall-rain.jpg"); }
+.kSaver .kSaverBg.wall-heli { background-image: url("img/wall-heli.jpg"); }
+.kSaver .kSaverBg.wall-guard { background-image: url("img/wall-guard.jpg"); }
+.kSaver .kSaverBg.wall-mono { background-image: url("img/wall-mono.jpg"); }
 
 /* ---------- Cardinal keypad row ---------- */
 .kRowLR { display: flex; gap: 6px; align-items: stretch; }
