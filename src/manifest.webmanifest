@@ -1,0 +1,13 @@
+{
+  "name": "KDN — KADUNDA Feature Phone",
+  "short_name": "KDN",
+  "description": "A local-first feature-phone simulator. State stays on the device.",
+  "start_url": "./kadunda.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9f6e3",
+  "theme_color": "#17351f",
+  "icons": [
+    { "src": "assets/img/art-logo.png", "sizes": "400x400", "type": "image/png", "purpose": "any" }
+  ]
+}

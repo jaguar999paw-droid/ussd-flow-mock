@@ -123,16 +123,9 @@ window.APP_GET_SHORTCUTS = () => ([
   { code: '*0', label: 'Help' },
   { code: '*9', label: 'Home' },
 ]);
-window.APP_HINTS = ({ status, inputMode, kind, buffer }) => {
-  if (status === 'transition') return 'Processing… please wait';
-  if (K.panelHint && K.panels.length) return K.panelHint;
-  if (status === 'final') return '*9 Home · *0 Help';
-  if (inputMode) {
-    const left = Math.max(0, maxLenFor(kind) - String(buffer || '').length);
-    return `${labelFor(kind)} · ${left} left · ⌫ one · CLR all · ‹ Back`;
-  }
-  return '←↑↓→ move · OK open · 1–9 choose · *0 Help';
-};
+// NOTE: no window.APP_HINTS override here — kadunda.html has no #keyHints
+// helper strip (removed deliberately); main.js renderHints() no-ops without
+// the element, and *0 remains the in-phone reference.
 window.APP_HELP_TEXT = () => (
   `KADUNDA Help\n${K.DIV}\n` +
   `←↑↓→  move / turn pages\nOK    open or send\n1-9   choose or dial\n` +
@@ -238,7 +231,7 @@ function displayMusicCorner() {
   kPush('music', 'Music Corner');
   const s = kState();
   const now = K.currentTrackId ? kTrackById(K.currentTrackId) : null;
-  const nowLine = now ? `Now: ${kTrackLabel(now)}` : 'Now: nothing playing';
+  const nowLine = now ? `Now: ${kTrackLabel(now)}` : (K.tuneName ? `Now: KDN Synth — ${K_TUNE_LABELS[K.tuneName] || K.tuneName}` : 'Now: nothing playing');
   return render({
     content:
 `Music Corner
@@ -301,17 +294,17 @@ function displayTrackList() {
 function displayMusicPlayer() {
   kPush('music_player', 'Player');
   const t = K.currentTrackId ? kTrackById(K.currentTrackId) : K.tracks[0];
-  if (!t) {
-    return render({ content: `Player\n${K.DIV}\nNo track selected.\nLoad local music first.`, dataset: [null, { title: 'Select local music', confirm: musicSelectFiles }] });
+  if (!t && !K.tuneName) {
+    return render({ content: `Player\n${K.DIV}\nNo track selected.\nPlay a built-in tune, or load local music.`, dataset: [null, { title: 'Play built-in tune', confirm: () => { if (kPlayTune('sunrise')) displayMusicPlayer(); } }, { title: 'Select local music', confirm: musicSelectFiles }] });
   }
-  K.currentTrackId = t.id;
+  if (t) K.currentTrackId = t.id;
   const audio = kAudio();
-  const playing = !audio.paused && audio.src;
+  const playing = (!audio.paused && audio.src) || !!K.tuneName;
   const status = playing ? 'Playing' : (audio.src ? 'Paused/Ready' : 'Ready');
   return render({
     content:
 `Player
-${kTrackLabel(t)}
+${t ? kTrackLabel(t) : 'KDN Synth — ' + (K_TUNE_LABELS[K.tuneName] || K.tuneName)}
 Status: ${status}
 ${K.DIV}
 ${datasetToList(playerMenu)}`,
@@ -331,7 +324,8 @@ const playerMenu = [
 
 function musicPlay() {
   const t = K.currentTrackId ? kTrackById(K.currentTrackId) : K.tracks[0];
-  if (!t) { showToast('No track loaded'); return; }
+  if (!t) { if (kPlayTune('sunrise')) { showToast('Playing built-in tune'); kRefresh(displayMusicPlayer); } return; }
+  kStopTune();
   const audio = kAudio();
   if (audio.src !== t.url) audio.src = t.url;
   audio.play().then(() => {
@@ -343,13 +337,14 @@ function musicPlay() {
   }).catch(() => showToast('Playback blocked. Tap again.'));
 }
 
-function musicPause() { const a = kAudio(); if (a.src) a.pause(); showToast('Paused'); kRefresh(displayMusicPlayer); }
-function musicStop() { const a = kAudio(); a.pause(); a.currentTime = 0; showToast('Stopped'); kRefresh(displayMusicPlayer); }
+function musicPause() { const a = kAudio(); if (a.src) a.pause(); kStopTune(); showToast('Paused'); kRefresh(displayMusicPlayer); }
+function musicStop() { const a = kAudio(); a.pause(); a.currentTime = 0; kStopTune(); showToast('Stopped'); kRefresh(displayMusicPlayer); }
 function musicNext() {
   if (!K.tracks.length) { showToast('No tracks'); return; }
   const idx = Math.max(0, K.tracks.findIndex(t => t.id === K.currentTrackId));
   const next = K.tracks[(idx + 1) % K.tracks.length];
   K.currentTrackId = next.id;
+  kStopTune();
   const a = kAudio(); a.src = next.url; a.play().catch(() => {});
   showToast('Next track');
   kRefresh(displayMusicPlayer);
@@ -1053,7 +1048,7 @@ function kCtx() {
 
 function kTone(freq, ms, type, gain, when) {
   const ctx = kCtx();
-  if (!ctx) return;
+  if (!ctx) return null;
   const t0 = ctx.currentTime + (when || 0);
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
@@ -1065,6 +1060,7 @@ function kTone(freq, ms, type, gain, when) {
   osc.connect(g).connect(ctx.destination);
   osc.start(t0);
   osc.stop(t0 + ms / 1000 + 0.02);
+  return osc;
 }
 
 function kBeep(freq, ms) {
@@ -1100,6 +1096,46 @@ function kPlayRingtone(name) {
     if (freq > 0) kTone(freq, ms, 'square', 0.035, t / 1000);
     t += ms;
   });
+}
+
+// ---------------- Built-in chiptunes (synthesised, no audio files) ----------------
+// Zero-file music so Music Corner works before any local file is picked.
+// Each tune is a [freq, ms] melody loop; 0 = rest. Played with a quiet
+// sub-octave triangle bass under every note.
+const K_TUNES = {
+  sunrise: [[523, 140], [659, 140], [784, 280], [659, 140], [880, 280], [784, 140], [659, 140], [587, 280], [523, 420], [0, 140], [587, 140], [659, 280], [784, 420], [0, 420]],
+  market: [[440, 120], [523, 120], [659, 120], [523, 120], [880, 240], [784, 120], [659, 120], [587, 120], [523, 240], [587, 120], [659, 120], [784, 120], [880, 360], [0, 240]],
+  night: [[294, 260], [330, 260], [392, 260], [494, 520], [440, 260], [392, 260], [330, 260], [294, 520], [262, 260], [330, 260], [392, 260], [587, 780], [0, 260]],
+};
+const K_TUNE_LABELS = { sunrise: 'Sunrise Loop', market: 'Market Day', night: 'Night Drive' };
+
+function kStopTune() {
+  (K.tuneNodes || []).forEach((n) => { try { n.stop(); } catch (e) { /* ignore */ } });
+  K.tuneNodes = [];
+  if (K.tuneTimer) { clearTimeout(K.tuneTimer); K.tuneTimer = null; }
+  K.tuneName = null;
+}
+
+function kPlayTune(name) {
+  const pattern = K_TUNES[name] || K_TUNES.sunrise;
+  const key = K_TUNES[name] ? name : 'sunrise';
+  kStopTune();
+  kStopRingtone();
+  const ctx = kCtx();
+  if (!ctx) { showToast('Audio not available'); return false; }
+  let t = 0;
+  pattern.forEach(([freq, ms]) => {
+    if (freq > 0) {
+      const lead = kTone(freq, ms * 0.92, 'square', 0.04, t / 1000);
+      const bass = kTone(freq / 2, ms * 0.92, 'triangle', 0.016, t / 1000);
+      if (lead) K.tuneNodes.push(lead);
+      if (bass) K.tuneNodes.push(bass);
+    }
+    t += ms;
+  });
+  K.tuneName = key;
+  K.tuneTimer = setTimeout(() => { if (K.tuneName === key) kPlayTune(key); }, t + 160);
+  return true;
 }
 
 // ---------------- Persistent status bar and ticker ----------------
@@ -1351,11 +1387,39 @@ function kSnakeOpen() {
       <canvas id="kSnake" width="240" height="192" aria-label="Snake game"></canvas>
       <div class="kSnakeMsg" id="kSnakeMsg">2/4/6/8 or arrows</div>
     </div>
-    <div class="kStageFoot"><span>2/4/6/8 move</span><span>5 pause</span><span>* quit</span><span>best <b id="kSnakeBest">${K.ui.snakeHigh}</b></span></div>`,
+    <div class="kStageFoot"><span>2/4/6/8 · swipe move</span><span>5 · tap pause</span><span>* quit</span><span>best <b id="kSnakeBest">${K.ui.snakeHigh}</b></span></div>`,
   () => {
     K.snake = { body: [{ x: 7, y: 6 }, { x: 6, y: 6 }, { x: 5, y: 6 }], dir: { x: 1, y: 0 }, next: { x: 1, y: 0 }, food: { x: 11, y: 6 }, score: 0, alive: true, paused: false, timer: null };
     kSnakeDraw();
     kSnakeStart();
+    // Touch: swipe on the canvas steers; a tap pauses (or restarts when dead).
+    // Listeners live on the canvas element, so they die with the stage.
+    const canvas = document.getElementById('kSnake');
+    if (canvas) {
+      let touchStart = null;
+      canvas.addEventListener('touchstart', (e) => {
+        const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+        if (t) touchStart = { x: t.clientX, y: t.clientY };
+      }, { passive: true });
+      canvas.addEventListener('touchend', (e) => {
+        if (!touchStart) return;
+        const from = touchStart;
+        touchStart = null;
+        const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+        if (!t || !K.snake) return;
+        const dx = t.clientX - from.x;
+        const dy = t.clientY - from.y;
+        if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+        if (Math.abs(dx) > Math.abs(dy)) kSnakeDir(dx > 0 ? 1 : -1, 0);
+        else kSnakeDir(0, dy > 0 ? 1 : -1);
+        if (e.preventDefault) e.preventDefault();
+      }, { passive: false });
+      canvas.addEventListener('click', () => {
+        if (!K.snake) return;
+        if (!K.snake.alive) kSnakeRestart();
+        else kSnakeTogglePause();
+      });
+    }
   });
 }
 
@@ -2289,34 +2353,10 @@ function kNetMode() {
   return 'Other host';
 }
 
-function displayTailnet() {
-  kPush('tailnet', 'Tailnet');
-  const url = `${location.origin}/kadunda.html`;
-  const menu = [
-    null,
-    { title: 'Re-check', confirm: () => kRefresh(displayTailnet) },
-    { title: 'Back to Settings', confirm: displaySettings },
-  ];
-  return render({
-    content:
-`Tailnet Test Card
-${K.DIV}
-URL: ${url}
-Host: ${location.host}
-Mode: ${kNetMode()}
-Online: ${navigator.onLine ? 'yes' : 'no'}
-Build: ${K.ui.build}
-${K.DIV}
-1. Open the URL on a second device
-2. Confirm both are on the tailnet
-3. Compare clock, theme and battery
-4. Try Snake, SMS and a wallpaper
-5. Report device + result
-${K.DIV}
-${datasetToList(menu)}`,
-    dataset: menu,
-  });
-}
+// NOTE: displayTailnet() lives in kadunda_panels.js (rich test card).
+// The superseded text-menu version that used to sit here was removed —
+// route references above resolve to the panels implementation, which is
+// loaded after this file.
 
 // ---------------- Secret codes ----------------
 function displaySecretCodes() {
@@ -2632,7 +2672,8 @@ window.__kadunda = () => ({
   launcher: !!document.getElementById('kLauncher'),
   launcherIndex: K.launcherIndex,
   unread: kUnread(),
-  snake: K.snake ? { score: K.snake.score, alive: K.snake.alive } : null,
+  snake: K.snake ? { score: K.snake.score, alive: K.snake.alive, paused: K.snake.paused, next: { ...K.snake.next } } : null,
+  tuneName: K.tuneName || null,
   guess: K.guess ? { target: K.guess.target, tries: K.guess.tries } : null,
   battery: K.battery,
   theme: document.body.getAttribute('data-ktheme'),

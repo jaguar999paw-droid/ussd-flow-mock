@@ -47,6 +47,16 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
 - Local-first: no network calls, no `eval`, no clipboard, strict CSP
   (`connect-src 'none'`). State (messages, contacts, scores, UI prefs) lives
   in `localStorage` on that one device/browser.
+- Music plays with zero files: three built-in chiptunes (Sunrise Loop,
+  Market Day, Night Drive) are synthesised live with WebAudio square/triangle
+  oscillators and loop until stopped; local files picked by the user still
+  play through the audio element. Snake steers by swipe on the canvas
+  (tap = pause/restart) as well as by keys.
+- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v1`)
+  precaches the shell and images cache-first, and a web app manifest makes
+  KDN addable to a home screen. Registration is an external script
+  (`assets/kadunda_pwa.js`); CSP gained `manifest-src 'self'` and
+  `worker-src 'self'` only.
 - Responsive sizing tiers for short (`≤800px`, `≤640px` tall) and narrow
   (`≤340px` wide) screens.
 
@@ -72,12 +82,14 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
 - Signal, carrier, battery (partly: real level is read when
   `navigator.getBattery()` exists), clock drift — cosmetic.
 - Calls are staged animations with a fake peer; no telephony, no audio path.
-- FM radio / music playback are UI + beeps, not real audio files.
+- FM radio is UI only. Music is either user-picked local files or the
+  built-in synthesised chiptunes — there are no shipped audio files.
 - File Exchange deliberately does **not** scan device storage; the browser
   file picker is the only input, and "transfer" is a local record.
 - The boot tone may be muted by the browser until the first tap (autoplay
-  policy). No service worker: the page needs the local server (or Funnel).
-- Snake has no touch swipes. The M-PESA/in-app payment flows in this repo
+  policy). The service worker caches what it can fetch; a first visit that
+  fails mid-precache may need a reload before offline works. Snake touch is
+  swipe/tap on the canvas only — no on-screen D-pad. The M-PESA/in-app payment flows in this repo
   are teaching mocks — no real money, no real PIN verification. Demo PIN
   `1234` is not a credential.
 
@@ -90,7 +102,7 @@ From `tests/` (`npm test`):
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 113 passed, 0 failed |
+| kadunda | 123 passed, 0 failed |
 
 The security suite includes tampered-storage checks; both former failures
 were fixed (integers-only favourites loader; contact-name render fixture).
@@ -109,18 +121,30 @@ bash funnel.sh                  # also expose via Tailscale Funnel
 
 ## Repo state
 
-Work is **uncommitted** in the working tree of
-`/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock` (the KADUNDA files are new;
-several shared files were modified with KADUNDA kept behind
-`data-app-mode="kadunda"`). Nothing here is deployed anywhere except the
-operator's own tailnet Funnel, when running.
+The KADUNDA milestone is committed on branch `develop` (checkpoint
+`e53cf98`, tagged `kadunda-v1`, pushed to the `fork` remote
+`github.com/jaguar999paw-droid/ussd-flow-mock`) plus a follow-up landing
+commit (cleanup, tunes, Snake touch, PWA). Shared engine files were modified
+with KADUNDA kept behind `data-app-mode="kadunda"`. The only deployment is
+the operator's own static server + tailnet Funnel — the site is served
+straight from `src/`, so landing a change is: edit files in `src/`, and the
+running server (and Funnel) serves the new version immediately; bump the
+service-worker cache name in `src/sw.js` when shell assets change.
 
 ## Known rough edges
 
-- `src/assets/kadunda_flow.js` still contains a superseded text-menu
-  `displayTailnet()` that `kadunda_panels.js` overrides with the rich card.
-  Harmless, but worth deleting in a cleanup pass.
-- Home Page and app grid share clock element IDs at different times (never
-  simultaneously); tolerated by the current paint routines.
-- `APP_HINTS` still exists for the (now removed) helper strip; the engine
-  no-ops without the element. `*0` help text remains the in-phone reference.
+- Fixed in the landing pass: the superseded text-menu `displayTailnet()` in
+  `kadunda_flow.js` is deleted (the rich card in `kadunda_panels.js` is the
+  only implementation), the kadunda `APP_HINTS` override is gone (the engine
+  no-ops without `#keyHints`; `*0` help remains the reference), and the
+  Home Page/launcher clock widgets are class-based — no duplicate IDs.
+- Screenshot/visual QA at the compact size tiers is still manual
+  (`TEST_PLAN.md`): no headless browser is available in the dev
+  environment, so jsdom checks the rules exist, not how they look.
+- `src/assets/index.js`, `sample_flow.js` and `enhanced_engine.js` are not
+  referenced by any live page (alternate/unwired engine pieces). Left in
+  place deliberately — they belong to the non-KADUNDA pages' history, not
+  this landing.
+- A user-photo wallpaper (via the file picker) was considered and deferred:
+  the persisted data-URL would need a CSP-safe `<img>` layer rather than a
+  CSS background, which is a bigger change than this pass.

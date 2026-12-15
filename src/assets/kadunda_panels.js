@@ -323,12 +323,12 @@ function kHomePageShow() {
       <span class="kpAv kpAv${(initials.charCodeAt(0) || 0) % 5}">${kHtmlEsc(initials)}</span>
       <div class="kHomeGreetText">
         <div class="kHomeHello">${kHtmlEsc(kHomeGreeting())}, ${kHtmlEsc(name)}</div>
-        <div class="kHomeDate" id="kHomeDate">${kDateString(new Date())}</div>
+        <div class="kHomeDate">${kDateString(new Date())}</div>
       </div>
-      <span class="kHomeChip" id="kHomeUnread">✉ ${kUnread()}</span>
+      <span class="kHomeChip kHomeUnread">✉ ${kUnread()}</span>
     </div>
     <div class="kHomeClockWrap">
-      <div class="kHomeClock" id="kHomeClock">${kClockString(new Date())}</div>
+      <div class="kHomeClock">${kClockString(new Date())}</div>
       <div class="kHomeCarrier">KDN · Safaricom · ${now ? 'playing' : 'quiet'}</div>
     </div>
     <button class="kHomeNow" type="button" data-khome="${now ? 'music' : 'movies'}">
@@ -376,11 +376,13 @@ function kHomePagePaint() {
     label.textContent = b ? b.textContent.replace(/\s+/g, ' ').trim() : '▦ Apps';
     try { buttons[i].scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
   }
-  const clock = document.getElementById('kHomeClock');
+  // Class-based lookup: Home Page and launcher share .kHomeClock/.kHomeDate/
+  // .kHomeUnread (never both mounted at once, and no duplicate IDs).
+  const clock = document.querySelector('.kHomeClock');
   if (clock) clock.textContent = kClockString(new Date());
-  const date = document.getElementById('kHomeDate');
+  const date = document.querySelector('.kHomeDate');
   if (date) date.textContent = kDateString(new Date());
-  const unread = document.getElementById('kHomeUnread');
+  const unread = document.querySelector('.kHomeUnread');
   if (unread) unread.textContent = `✉ ${kUnread()}`;
 }
 
@@ -456,11 +458,11 @@ function kLauncherShow() {
   el.innerHTML = `
     <div class="kHomeTop">
       <div>
-        <div class="kHomeClock" id="kHomeClock">${kClockString(new Date())}</div>
-        <div class="kHomeDate" id="kHomeDate">${kDateString(new Date())}</div>
+        <div class="kHomeClock">${kClockString(new Date())}</div>
+        <div class="kHomeDate">${kDateString(new Date())}</div>
       </div>
       <div class="kHomeBadges">
-        <span class="kHomeChip" id="kHomeUnread">✉ ${kUnread()}</span>
+        <span class="kHomeChip kHomeUnread">✉ ${kUnread()}</span>
         <span class="kHomeChip">▮ ${Math.round(K.battery)}%</span>
       </div>
     </div>
@@ -505,11 +507,11 @@ function kLauncherShow() {
 }
 
 function kPaintHome() {
-  const clock = document.getElementById('kHomeClock');
+  const clock = document.querySelector('.kHomeClock');
   if (clock) clock.textContent = kClockString(new Date());
-  const date = document.getElementById('kHomeDate');
+  const date = document.querySelector('.kHomeDate');
   if (date) date.textContent = kDateString(new Date());
-  const unread = document.getElementById('kHomeUnread');
+  const unread = document.querySelector('.kHomeUnread');
   if (unread) unread.textContent = `✉ ${kUnread()}`;
 }
 
@@ -520,17 +522,22 @@ function kMusicPanel(tab) {
   K.musicTab = t;
   kPanelOpen('panel_music', 'Music', () => {
     const track = K.currentTrackId ? kTrackById(K.currentTrackId) : K.tracks[0];
-    const playing = K.audio && K.audio.src && !K.audio.paused;
+    const tunePlaying = !!K.tuneName;
+    const playing = (K.audio && K.audio.src && !K.audio.paused) || tunePlaying;
     const tabs = [['library', 'Library'], ['playlists', 'Playlists'], ['recent', 'Recent']]
       .map(([id, label]) => `<button class="kpTab${t === id ? ' on' : ''}" type="button" data-pact="mtab:${id}">${label}</button>`).join('');
     let body = '';
     if (t === 'library') {
+      const tuneRows = Object.keys(K_TUNES).map((n) => `<button class="kpRow${K.tuneName === n ? ' on' : ''}" type="button" data-pact="tune:${n}">
+        ${kpAv(K_TUNE_LABELS[n])}
+        <span class="kpRowMain"><b>${K_TUNE_LABELS[n]}</b><i>KDN Synth · built-in chiptune</i></span>
+        <span class="kpChev">${K.tuneName === n ? '❚❚' : '▶'}</span></button>`).join('');
       if (!K.tracks.length) {
         body = `<div class="kpEmptyCard">
           <div class="kpEmptyTitle">No local music yet</div>
-          <div class="kpEmptyText">KADUNDA never scans your storage. Choose the audio files you want.</div>
+          <div class="kpEmptyText">KADUNDA never scans your storage. Choose the audio files you want — or play a built-in tune below.</div>
           <button class="kpBtn primary" type="button" data-pact="mload">Select audio files</button>
-        </div>`;
+        </div><div class="kpKicker">Built-in tunes</div>${tuneRows}`;
       } else {
         body = K.tracks.slice(0, 30).map((x) => {
           const on = x.id === K.currentTrackId;
@@ -539,7 +546,7 @@ function kMusicPanel(tab) {
             <span class="kpTrackMeta"><b>${kHtmlEsc(x.name)}</b><i>${kHtmlEsc(x.artist || 'Unknown')} · ${(x.size / 1048576).toFixed(1)} MB</i></span>
             <span class="kpTrackTime">${kDuration((x.size || 0) * 8 / 128000 * 1000)}</span>
           </button>`;
-        }).join('');
+        }).join('') + `<div class="kpKicker">Built-in tunes</div>${tuneRows}`;
       }
     } else if (t === 'playlists') {
       body = (kState().playlists || []).map((p) => `<button class="kpRow" type="button" data-pact="mpl:${p.id}">
@@ -558,8 +565,8 @@ function kMusicPanel(tab) {
         <img class="kpHeroArt" src="assets/img/art-cassette.png" alt="">
         <div class="kpHeroText">
           <div class="kpKicker">NOW ${playing ? 'PLAYING' : 'LOADED'}</div>
-          <div class="kpHeroTitle">${kHtmlEsc(track ? track.name : 'Silence, please')}</div>
-          <div class="kpHeroSub">${kHtmlEsc(track ? (track.artist || 'Unknown artist') : 'Select a local file to start')}</div>
+          <div class="kpHeroTitle">${kHtmlEsc(track ? track.name : (tunePlaying ? K_TUNE_LABELS[K.tuneName] : 'Silence, please'))}</div>
+          <div class="kpHeroSub">${kHtmlEsc(track ? (track.artist || 'Unknown artist') : (tunePlaying ? 'KDN Synth · built-in chiptune' : 'Select a local file, or play a built-in tune'))}</div>
           <div class="kpEq${playing ? ' on' : ''}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
@@ -577,7 +584,7 @@ function kMusicPanel(tab) {
       key: (key) => kMusicKey(key),
       action: (act) => kMusicAction(act),
     });
-    kMusicKeys = K.tracks.map((x) => 'mplay:' + x.id);
+    kMusicKeys = K.tracks.map((x) => 'mplay:' + x.id).concat(t === 'library' ? Object.keys(K_TUNES).map((n) => 'tune:' + n) : []);
     kMusicIndex = 0;
   });
 }
@@ -596,10 +603,16 @@ function kMusicKey(key) {
 function kMusicAction(act) {
   if (act === 'mload') { musicSelectFiles(); return; }
   if (act === 'mnewpl') { displayCreatePlaylist(); return; }
+  if (act.startsWith('tune:')) {
+    if (K.tuneName === act.slice(5)) { kStopTune(); kMusicPanel(); return; }
+    if (kPlayTune(act.slice(5))) kMusicPanel();
+    return;
+  }
   if (act === 'mtoggle') {
+    if (K.tuneName) { kStopTune(); showToast('Paused'); kMusicPanel(); return; }
     if (!K.currentTrackId && K.tracks[0]) K.currentTrackId = K.tracks[0].id;
     const t = kTrackById(K.currentTrackId) || K.tracks[0];
-    if (!t) { showToast('No track loaded'); return; }
+    if (!t) { if (kPlayTune('sunrise')) kMusicPanel(); return; }
     const audio = kAudio();
     if (audio.src && !audio.paused) { audio.pause(); showToast('Paused'); kMusicPanel(); return; }
     if (audio.src !== t.url) audio.src = t.url;
@@ -610,7 +623,7 @@ function kMusicAction(act) {
     }).catch(() => showToast('Playback blocked. Tap again.'));
     return;
   }
-  if (act === 'mstop') { const a = kAudio(); a.pause(); try { a.currentTime = 0; } catch (e) { /* ignore */ } showToast('Stopped'); kMusicPanel(); return; }
+  if (act === 'mstop') { const a = kAudio(); a.pause(); try { a.currentTime = 0; } catch (e) { /* ignore */ } kStopTune(); showToast('Stopped'); kMusicPanel(); return; }
   if (act === 'mnext') {
     if (!K.tracks.length) return;
     const idx = Math.max(0, K.tracks.findIndex((x) => x.id === K.currentTrackId));
@@ -634,6 +647,7 @@ function kMusicSet(id) {
   const t = kTrackById(id);
   if (!t) return;
   K.currentTrackId = t.id;
+  kStopTune();
   const audio = kAudio();
   if (audio.src !== t.url) audio.src = t.url;
   audio.play().then(() => {

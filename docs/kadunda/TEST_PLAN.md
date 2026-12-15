@@ -25,7 +25,7 @@ Expected at the time of writing:
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 113 passed, 0 failed |
+| kadunda | 123 passed, 0 failed |
 
 The two former security failures (`favourite amounts are integers only` and
 `tampered contact name is escaped on render`) are fixed: the stored-favourites

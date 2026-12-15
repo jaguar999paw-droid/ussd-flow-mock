@@ -39,7 +39,7 @@ physical keyboard.
 - Fuliza shortcut and repeat-last-payment
 - Pause → resume-token round trip
 
-`kadunda.test.js` (113 assertions):
+`kadunda.test.js` (123 assertions):
 - Boot overlay, skip key, wrong PIN and unlock; boot logo uses a wallpaper photo
 - Home Page → Apps transition, Home Page greeting and feature image
 - Middle nav-pad Apps key toggles the app grid; keyboard AppMenu key too
@@ -65,7 +65,7 @@ Expected output ends with:
 === RESULT: 48 passed, 0 failed ===
 === SECURITY RESULT: 33 passed, 0 failed ===
 SMOKE: 19 branches exercised, crash=false
-=== KADUNDA RESULT: 113 passed, 0 failed ===
+=== KADUNDA RESULT: 123 passed, 0 failed ===
 ```
 
 ## Notes

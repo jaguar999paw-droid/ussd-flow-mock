@@ -38,7 +38,7 @@ menu. The M-PESA pages and their payment flows were not touched.
 | `src/assets/img/` | New. Nine original assets: four JPEG wallpapers, three JPEG posters, a PNG logo and a PNG cassette (~300 KB total). JPEG/PNG are used for the widest browser support. |
 | `tools/gen_kadunda_art.py` | New. Reproducible Pillow generator for the wallpapers, posters and logo. Images are original, so there are no third-party credits. |
 | `src/kadunda.html` | Links the panel stylesheet and script; strict CSP unchanged. |
-| `tests/kadunda.test.js` | Now loads all three scripts, walks boot → wrong PIN → unlock → Home Page → Apps, and covers every panel, the dialer and the image assets. 113 assertions. |
+| `tests/kadunda.test.js` | Now loads all three scripts, walks boot → wrong PIN → unlock → Home Page → Apps, and covers every panel, the dialer and the image assets. 123 assertions. |
 | `tests/security.test.js` | Tamper fixture corrected so the contact-name render check exercises the field the recent-contacts screen displays; all 33 checks pass. |
 | `~/.shortcuts/kadunda` (outside repo) | Termux:Widget starter that brings up the local server and Tailscale Funnel in the background; `status`/`stop`/`log` subcommands. |
 | `tests/package.json` | `npm test` still runs all four suites; `test:kadunda` remains available. |
@@ -171,7 +171,7 @@ Ran from `tests/`:
 node interaction.test.js   # 48 passed, 0 failed
 node security.test.js      # 33 passed, 0 failed
 node smoke.test.js         # 19 branches, crash=false
-node kadunda.test.js       # 113 passed, 0 failed
+node kadunda.test.js       # 123 passed, 0 failed
 ```
 
 The KADUNDA suite now checks the boot overlay and skip key, wrong-PIN shake and
@@ -238,6 +238,41 @@ actually renders; `decorateMenu` escapes it, so it shows as inert text).
   prints mode-specific next steps. Still honest: no sync, no probing —
   see `docs/kadunda/STATUS.md` for the full honest-state record.
 
+## 9c. Landing pass: cleanup, chiptunes, Snake touch, PWA (committed)
+
+Checkpoint first: the whole milestone was committed (`e53cf98`), tagged
+`kadunda-v1` and pushed to `fork/develop`. Then, deliberately small:
+
+- **Cleanup.** Deleted the superseded text-menu `displayTailnet()` in
+  `kadunda_flow.js` (rich card in `kadunda_panels.js` is now the only one),
+  removed the kadunda `APP_HINTS` override (no `#keyHints` element exists;
+  engine no-ops), and made Home Page/launcher clock/date/unread widgets
+  class-based (`__kadunda()` snapshot gained snake direction + tune name
+  for tests).
+- **Synthesised music.** Three looping chiptunes (`K_TUNES`: Sunrise Loop,
+  Market Day, Night Drive) play via WebAudio with no audio files — in the
+  Music panel (built-in tune rows, transport play/pause/stop) and as the
+  text-menu player's fallback when no local file is loaded. `kTone` now
+  returns its oscillator so tunes can be stopped cleanly.
+- **Snake touch.** Swipe on the canvas steers (dominant axis, 24 px
+  threshold, reverse rejected as before); tap pauses, tap-when-dead
+  restarts. Listeners live on the canvas and die with the stage.
+- **Offline PWA.** `src/sw.js` (cache `kdn-v1`, cache-first, navigation
+  fallback) + `src/manifest.webmanifest` (KDN, standalone) +
+  `assets/kadunda_pwa.js` registration. CSP gained `manifest-src 'self'`
+  and `worker-src 'self'`; `connect-src 'none'` unchanged. Because the site
+  is served statically from `src/` (port 8080 + Funnel), landing is simply
+  committing the files — verified live: `/sw.js`, `/manifest.webmanifest`
+  and the updated shell all return 200 locally and via the Funnel.
+- **Deferred, honestly:** screenshot QA (no headless browser available —
+  stays manual in `TEST_PLAN.md`), user-photo wallpaper (needs a CSP-safe
+  `<img>` layer; bigger than this pass), and deleting the unwired legacy
+  engine files (`index.js`, `sample_flow.js`, `enhanced_engine.js`) — they
+  are not referenced by live pages but belong to the non-KADUNDA history.
+
+Suites after the pass: interaction 48/48 · security 33/33 · smoke 19
+branches crash=false · kadunda **123/123**.
+
 ## 10. Known limitations
 
 - The boot animation, battery, signal strength and carrier are simulated. Mobile
@@ -248,8 +283,10 @@ actually renders; `decorateMenu` escapes it, so it shows as inert text).
   nothing leaves the browser.
 - The tailnet card reports the URL and mode from `location`, but live
   multi-device testing still has to be done by a person (see `TEST_PLAN.md`).
-- Snake is keyboard/launcher driven; there are no touch swipes on the canvas.
-- No service worker and no offline cache: the page needs the local server.
+- Snake touch is swipe/tap on the canvas (no on-screen D-pad).
+- Offline works via the service worker after a successful first load; a
+  failed first precache may need a reload. The page still needs the local
+  server (or Funnel) for that first load.
 
 ## 11. How to run
 

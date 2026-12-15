@@ -117,7 +117,8 @@ function typePin(dom, pin) {
   check('launcher has nine apps', dom.window.document.querySelectorAll('.kTile').length === 9);
   check('status bar is present', !!dom.window.document.getElementById('kStatus'));
   check('status clock is painted', /\d{2}:\d{2}/.test(dom.window.document.getElementById('kClock').textContent));
-  check('home clock widget is painted', /\d{2}:\d{2}/.test(dom.window.document.getElementById('kHomeClock').textContent));
+  check('home clock widget is painted', /\d{2}:\d{2}/.test(dom.window.document.querySelector('.kHomeClock').textContent));
+  check('no duplicate clock/date/unread IDs', dom.window.document.querySelectorAll('#kHomeClock').length === 0 && dom.window.document.querySelectorAll('.kHomeClock').length === 1);
   check('home dock is present', dom.window.document.querySelectorAll('.kDockBtn').length === 4);
   check('theme defaults to nokia', dom.window.__kadunda().theme === 'nokia', dom.window.__kadunda().theme);
   check('wallpaper defaults to sunset', dom.window.__kadunda().wall === 'sunset', dom.window.__kadunda().wall);
@@ -192,6 +193,14 @@ function typePin(dom, pin) {
   press(dom, '2');
   await sleep(180);
   check('snake accepts cardinal key', dom.window.__kadunda().snake !== null);
+  const snakeCanvas = dom.window.document.getElementById('kSnake');
+  const tsEv = new dom.window.Event('touchstart', { bubbles: true });
+  tsEv.touches = [{ clientX: 100, clientY: 50 }];
+  snakeCanvas.dispatchEvent(tsEv);
+  const teEv = new dom.window.Event('touchend', { bubbles: true });
+  teEv.changedTouches = [{ clientX: 190, clientY: 50 }];
+  snakeCanvas.dispatchEvent(teEv);
+  check('snake swipe steers right', (dom.window.__kadunda().snake || {}).next && dom.window.__kadunda().snake.next.x === 1, JSON.stringify(dom.window.__kadunda().snake));
   dom.window.__kadundaTest.closeStage();
   await sleep(10);
   check('snake stage closes', !dom.window.document.getElementById('kStage'));
@@ -226,6 +235,21 @@ function typePin(dom, pin) {
   await sleep(20);
   check('music panel exposes tabs', dom.window.document.querySelectorAll('.kpTab').length === 3);
   check('music panel lists tracks', /Silence, please/.test(content(dom)), content(dom).slice(0, 100));
+  check('built-in tune rows are offered', dom.window.document.querySelectorAll('[data-pact^="tune:"]').length === 3);
+  // Stub a minimal AudioContext so the chiptune scheduler runs in jsdom.
+  dom.window.AudioContext = function FakeAudioContext() {
+    this.currentTime = 0;
+    this.state = 'running';
+    this.destination = {};
+    this.createOscillator = () => ({ type: '', frequency: { setValueAtTime() {} }, connect() { return { connect() {} }; }, start() {}, stop() {} });
+    this.createGain = () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() { return { connect() {} }; } });
+  };
+  click(dom, '[data-pact="tune:sunrise"]');
+  await sleep(20);
+  check('built-in tune plays via synthesis', dom.window.__kadunda().tuneName === 'sunrise' && /Sunrise Loop/.test(content(dom)));
+  click(dom, '[data-pact="mtoggle"]');
+  await sleep(20);
+  check('transport toggle stops the tune', dom.window.__kadunda().tuneName === null);
   click(dom, '[data-pact="mtab:playlists"]');
   await sleep(20);
   check('music tabs switch views', /Playlists/.test(content(dom)), content(dom).slice(0, 80));
@@ -365,6 +389,13 @@ function typePin(dom, pin) {
   check('screen layers are styled as distinct bands', /\.kHead \{/.test(flowCss) && /\.kFoot \{/.test(flowCss) && /\.kBrand \{/.test(flowCss));
   check('screensaver photos are styled per wallpaper', /\.kSaverBg\.wall-sunset/.test(flowCss) && /\.kSaverBg\.wall-city/.test(flowCss));
   check('very-short and narrow sizing tiers exist', /@media \(max-height: 640px\)/.test(panelsCss) && /@media \(max-width: 340px\)/.test(panelsCss));
+  const flowJs = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_flow.js'), 'utf8');
+  check('built-in chiptunes are synthesised in code', /K_TUNES = \{/.test(flowJs) && /function kPlayTune/.test(flowJs) && /function kStopTune/.test(flowJs));
+  check('dead tailnet menu and hint override are removed', !/function displayTailnet\(\) \{\s*kPush\('tailnet'/.test(flowJs) && !/window\.APP_HINTS =/.test(flowJs));
+  const swPath = path.join(SRC, 'sw.js');
+  check('service worker caches the shell', fs.existsSync(swPath) && /CACHE = 'kdn-/.test(fs.readFileSync(swPath, 'utf8')));
+  check('manifest and worker are allowed by the CSP', /manifest\.webmanifest/.test(html) && /worker-src 'self'/.test(html) && /manifest-src 'self'/.test(html));
+  check('pwa registration script is linked', /assets\/kadunda_pwa\.js/.test(html) && fs.existsSync(path.join(SRC, 'assets', 'kadunda_pwa.js')));
 
   console.log(`\n=== KADUNDA RESULT: ${pass} passed, ${fail} failed ===`);
   process.exit(fail ? 1 : 0);

@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#17351f">
   <title>KDN — KADUNDA Feature Phone Experience</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/img/art-logo.png">
   <link rel="stylesheet" href="assets/style.css">
   <link rel="stylesheet" href="assets/kadunda.css">
   <link rel="stylesheet" href="assets/kadunda_panels.css">
@@ -102,5 +105,6 @@
   <script src="assets/main.js"></script>
   <script src="assets/kadunda_flow.js"></script>
   <script src="assets/kadunda_panels.js"></script>
+  <script src="assets/kadunda_pwa.js"></script>
 </body>
 </html>
