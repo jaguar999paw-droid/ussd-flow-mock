@@ -1,0 +1,581 @@
+/* ==========================================================
+   KADUNDA — retro layer for the feature-phone shell
+   Loaded only by kadunda.html. Shared engine styles stay in
+   style.css so the M-PESA modes are unaffected.
+   ========================================================== */
+
+/* ---------- Theme tokens ---------- */
+body[data-app-mode="kadunda"] {
+  --k-hl: rgba(15, 118, 110, 0.18);
+  --k-tile: rgba(255, 255, 255, 0.42);
+  --k-tile-ink: #17351f;
+  --k-wall-line: rgba(20, 70, 30, 0.10);
+  --k-wall-glow: rgba(255, 255, 255, 0.16);
+  --k-status: rgba(10, 40, 20, 0.08);
+  --k-status-ink: #24452c;
+  --k-status-line: rgba(20, 70, 30, 0.18);
+  --k-beep: #0f766e;
+}
+
+/* Amber monochrome */
+body[data-app-mode="kadunda"][data-ktheme="amber"] {
+  --screen-bg: #2b1908;
+  --screen-bg-2: #170d03;
+  --screen-ink: #ffbd5c;
+  --screen-muted: #c98b36;
+  --phone-body-1: #4a3521;
+  --phone-body-2: #23180d;
+  --key-bg-1: #3a2a19;
+  --key-bg-2: #1c130a;
+  --key-ink: #ffe1b0;
+  --key-sub: #b98f58;
+  --accent: #ff9f1a;
+  --ok-1: #a56a18;
+  --ok-2: #6f430c;
+  --cancel-1: #a83b25;
+  --cancel-2: #6f2115;
+  --hint-bg: rgba(35, 18, 4, 0.86);
+  --hint-ink: #ffd493;
+  --k-hl: rgba(255, 159, 26, 0.20);
+  --k-tile: rgba(255, 190, 90, 0.10);
+  --k-tile-ink: #ffd79b;
+  --k-wall-line: rgba(255, 180, 70, 0.10);
+  --k-wall-glow: rgba(255, 190, 90, 0.08);
+  --k-status: rgba(255, 160, 40, 0.06);
+  --k-status-ink: #ffc978;
+  --k-status-line: rgba(255, 170, 60, 0.20);
+  --k-beep: #ff9f1a;
+}
+
+/* Ice blue */
+body[data-app-mode="kadunda"][data-ktheme="ice"] {
+  --screen-bg: #0d2a3b;
+  --screen-bg-2: #061722;
+  --screen-ink: #b8ebff;
+  --screen-muted: #78b6cf;
+  --phone-body-1: #28414f;
+  --phone-body-2: #101c24;
+  --key-bg-1: #243943;
+  --key-bg-2: #0e171d;
+  --key-ink: #e3f8ff;
+  --key-sub: #86aebd;
+  --accent: #4fc3f7;
+  --ok-1: #237a95;
+  --ok-2: #145065;
+  --cancel-1: #a7443e;
+  --cancel-2: #6c2521;
+  --hint-bg: rgba(5, 25, 38, 0.86);
+  --hint-ink: #c4efff;
+  --k-hl: rgba(79, 195, 247, 0.20);
+  --k-tile: rgba(120, 210, 255, 0.10);
+  --k-tile-ink: #c9f2ff;
+  --k-wall-line: rgba(120, 210, 255, 0.10);
+  --k-wall-glow: rgba(120, 210, 255, 0.10);
+  --k-status: rgba(80, 190, 240, 0.07);
+  --k-status-ink: #b6e9ff;
+  --k-status-line: rgba(100, 200, 250, 0.20);
+  --k-beep: #4fc3f7;
+}
+
+/* Paper / warm LCD */
+body[data-app-mode="kadunda"][data-ktheme="paper"] {
+  --screen-bg: #f1e6cc;
+  --screen-bg-2: #ddcfad;
+  --screen-ink: #352c1e;
+  --screen-muted: #6f6046;
+  --phone-body-1: #55483a;
+  --phone-body-2: #2a221b;
+  --key-bg-1: #4a4036;
+  --key-bg-2: #241e18;
+  --key-ink: #fff6e4;
+  --key-sub: #b8a98f;
+  --accent: #8a6a2f;
+  --ok-1: #4d7c4a;
+  --ok-2: #305330;
+  --cancel-1: #a8493f;
+  --cancel-2: #6d2b25;
+  --hint-bg: rgba(54, 44, 30, 0.86);
+  --hint-ink: #f6e8c9;
+  --k-hl: rgba(138, 106, 47, 0.18);
+  --k-tile: rgba(120, 90, 40, 0.10);
+  --k-tile-ink: #4a3a22;
+  --k-wall-line: rgba(90, 70, 35, 0.12);
+  --k-wall-glow: rgba(255, 255, 255, 0.35);
+  --k-status: rgba(90, 70, 35, 0.07);
+  --k-status-ink: #4e3e25;
+  --k-status-line: rgba(90, 70, 35, 0.18);
+  --k-beep: #8a6a2f;
+}
+
+/* Night green */
+body[data-app-mode="kadunda"][data-ktheme="night"] {
+  --screen-bg: #06170d;
+  --screen-bg-2: #020a05;
+  --screen-ink: #8dffa8;
+  --screen-muted: #4f9c61;
+  --phone-body-1: #1d3327;
+  --phone-body-2: #0a130e;
+  --key-bg-1: #1b2e22;
+  --key-bg-2: #09120c;
+  --key-ink: #d9ffe3;
+  --key-sub: #6fa77d;
+  --accent: #26d96b;
+  --ok-1: #1d8a4a;
+  --ok-2: #0f5a2e;
+  --cancel-1: #9e3a34;
+  --cancel-2: #64211e;
+  --hint-bg: rgba(2, 16, 8, 0.88);
+  --hint-ink: #a8ffbd;
+  --k-hl: rgba(38, 217, 107, 0.18);
+  --k-tile: rgba(70, 255, 130, 0.08);
+  --k-tile-ink: #b4ffc6;
+  --k-wall-line: rgba(90, 255, 140, 0.08);
+  --k-wall-glow: rgba(60, 220, 110, 0.07);
+  --k-status: rgba(40, 200, 100, 0.06);
+  --k-status-ink: #9dffb5;
+  --k-status-line: rgba(70, 230, 120, 0.18);
+  --k-beep: #26d96b;
+}
+
+/* ---------- Wallpapers ----------
+   KADUNDA now ships photo wallpapers only (see kadunda_panels.css). The old
+   bright graph-paper "grid" layer is intentionally retired. */
+
+/* ==========================================================
+   THREE DISTINCT LAYERS (smartphone hardware / KADUNDA OS / screen content)
+   1. Hardware  — .phoneFrame shell, .displayFrame bezel, keypad, .kBrand plate.
+   2. OS chrome — .display screen: .kHead (status + ticker), .kFoot (echo +
+      soft keys), wallpaper, screensaver. Always framed, never part of .content.
+   3. Content   — .content well and everything mounted inside it (Home Page,
+      app grid, panels, stages). Boot/lock/power are full-display OS takeovers.
+   Stacking scale inside .display (keep in sync with kadunda_panels.css):
+     content layers 3 (home/launcher) · 4 (stage) · 5 (error overlay)
+     persistent bands 6 (.kHead/.kFoot) · screensaver 9 · torch 10
+     lock 30 · boot 40 · power-off 45 · toast 50 (body level, style.css)
+   ========================================================== */
+
+/* Hardware rim-light on the shell + recessed-bezel shadow around the screen. */
+body[data-app-mode="kadunda"] .phoneFrame {
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.65),
+    0 2px 0 rgba(255, 255, 255, 0.06) inset,
+    0 -2px 6px rgba(0, 0, 0, 0.5) inset,
+    0 1px 0 rgba(255, 255, 255, 0.10);
+}
+body[data-app-mode="kadunda"] .displayFrame {
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.75),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.08);
+}
+/* OS screen ring: a hairline accent frame separates the lit screen (layer 2)
+   from the bezel (layer 1); the deep inset glow is the backlight. */
+body[data-app-mode="kadunda"] .display {
+  box-shadow:
+    inset 0 0 0 1px var(--k-status-line),
+    inset 0 0 46px rgba(38, 92, 42, 0.16),
+    inset 0 0 3px rgba(0, 0, 0, 0.35);
+}
+/* Content well (layer 3): its own border/radius/shadow inside the OS screen,
+   so app surfaces never touch the header band or the bezel. */
+body[data-app-mode="kadunda"] .content {
+  border: 1px solid var(--k-status-line);
+  border-radius: 8px;
+  margin: 4px 6px 5px;
+  box-shadow: inset 0 1px 10px rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- Brand plate (on the phone body, between screen and keys) ---------- */
+.kBrand {
+  margin: 1px auto 3px;
+  text-align: center;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.55em;
+  text-indent: 0.55em;
+  color: var(--key-sub);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 -1px 1px rgba(0, 0, 0, 0.65);
+  user-select: none;
+}
+
+/* ---------- Persistent header band (status bar + ticker) ---------- */
+.kHead {
+  position: relative;
+  z-index: 6;
+  flex: 0 0 auto;
+  background: color-mix(in srgb, var(--screen-bg-2) 84%, var(--accent) 16%);
+  border-bottom: 2px solid var(--k-status-line);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--screen-bg) 70%, #fff 30%);
+}
+.kStatus {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 2px;
+  color: var(--k-status-ink);
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+.kStatus .kSig { letter-spacing: -1.5px; font-size: 10px; }
+.kStatus .kCarrier { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.kStatus .kSpacer { flex: 1 1 auto; }
+.kStatus .kUnread {
+  display: none;
+  padding: 0 3px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 8px;
+}
+.kStatus .kUnread.on { display: inline-block; }
+.kStatus .kBattery { font-variant-numeric: tabular-nums; }
+.kStatus .kClock { font-variant-numeric: tabular-nums; font-weight: 700; }
+
+.kTicker {
+  padding: 2px 9px;
+  color: var(--k-status-ink);
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 9px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.85;
+}
+
+/* ---------- Persistent footer band (input echo + soft keys) ---------- */
+.kFoot {
+  position: relative;
+  z-index: 6;
+  flex: 0 0 auto;
+  background: color-mix(in srgb, var(--screen-bg-2) 84%, var(--accent) 16%);
+  border-top: 2px solid var(--k-status-line);
+  box-shadow: 0 -1px 0 color-mix(in srgb, var(--screen-bg) 70%, #fff 30%);
+}
+
+body.k-hide-status .kStatus,
+body.k-hide-status .kTicker { display: none; }
+
+/* Shared styles need a little help on dark themes. */
+body[data-app-mode="kadunda"] .actionsPad .act {
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  border-color: var(--k-status-line);
+}
+body[data-app-mode="kadunda"] .actionsPad .act[data-action="send"] {
+  background: var(--k-hl);
+  color: var(--screen-ink);
+  border-color: var(--accent);
+}
+body[data-app-mode="kadunda"] .actionsPad .act[data-action="back"] {
+  background: rgba(200, 100, 60, 0.16);
+  color: var(--screen-ink);
+  border-color: rgba(200, 100, 60, 0.4);
+}
+body[data-app-mode="kadunda"] .menu-line.hl { background: var(--k-hl); }
+body[data-app-mode="kadunda"] .inputEcho { background: var(--k-hl); border-color: var(--k-status-line); }
+body[data-app-mode="kadunda"] .echo-label { background: var(--accent); color: var(--screen-bg); }
+body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
+
+/* ---------- Cardinal launcher ---------- */
+.content { position: relative; }
+
+.kLauncher {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 7px 4px;
+  background: var(--screen-bg);
+  font-family: ui-monospace, "Courier New", monospace;
+  color: var(--screen-ink);
+  white-space: normal;
+}
+.kLauncherHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  padding: 0 1px 4px;
+}
+.kGrid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  min-height: 0;
+}
+.kTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 0;
+  padding: 2px;
+  background: var(--k-tile);
+  border: 1px solid var(--k-status-line);
+  border-radius: 5px;
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  font-size: 9px;
+  line-height: 1.1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kTile .kIcon { font-size: 18px; line-height: 1; }
+.kTile .kName { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.kTile.sel {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--k-hl);
+  box-shadow: inset 0 0 0 1px var(--screen-bg);
+}
+.kTile:active { filter: brightness(1.15); }
+.kLauncherFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  font-size: 8px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+.kLauncherFoot .kSelName { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Stage overlay (Snake, stopwatch, call, torch) ---------- */
+.kStage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  background: var(--screen-bg);
+  color: var(--screen-ink);
+  font-family: ui-monospace, "Courier New", monospace;
+  overflow: hidden;
+  white-space: normal;
+}
+.kStageTitle {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.kStageBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+.kStageFoot {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 8px;
+  opacity: 0.85;
+}
+.kBtn {
+  appearance: none;
+  border: 1px solid var(--accent);
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  border-radius: 4px;
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 9px;
+  line-height: 1.1;
+  cursor: pointer;
+  user-select: none;
+}
+.kBtn:active { filter: brightness(1.2); transform: translateY(1px); }
+.kBtn.primary { background: var(--accent); color: var(--screen-bg); font-weight: 700; }
+.kBtnRow { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+
+#kSnake {
+  width: min(100%, 240px);
+  height: auto;
+  aspect-ratio: 5 / 4;
+  border: 1px solid var(--k-status-line);
+  border-radius: 4px;
+  image-rendering: pixelated;
+  background: var(--screen-bg);
+}
+.kSnakeHud {
+  display: flex;
+  justify-content: space-between;
+  width: min(100%, 240px);
+  font-size: 8.5px;
+}
+.kSnakeMsg { min-height: 1.2em; font-size: 9px; font-weight: 700; }
+
+.kStopTime {
+  font-size: clamp(26px, 9vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.kLapList {
+  width: 100%;
+  max-height: 44px;
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1.35;
+  opacity: 0.8;
+}
+
+.kCallName { font-size: 15px; font-weight: 700; }
+.kCallState { font-size: 9px; opacity: 0.8; }
+.kCallTimer { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kAlarmIcon { font-size: 26px; line-height: 1; }
+
+/* Torch is deliberately full-white and covers the display. */
+.kTorch {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff;
+  color: #111;
+  font-family: ui-monospace, monospace;
+  text-align: center;
+  cursor: pointer;
+}
+.kTorch .kTorchIcon { font-size: 44px; }
+.kTorch .kTorchText { font-size: 10px; letter-spacing: 0.08em; }
+
+/* ---------- Screensaver ---------- */
+.kSaver {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background:
+    radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 64%),
+    var(--screen-bg-2);
+  color: var(--screen-ink);
+  font-family: ui-monospace, "Courier New", monospace;
+  text-align: center;
+  user-select: none;
+}
+.kSaver.on { display: flex; animation: kFade 220ms ease-out; }
+@keyframes kFade { from { opacity: 0; } to { opacity: 1; } }
+.kSaver .kSaverBrand { font-size: 9px; letter-spacing: 0.34em; opacity: 0.7; }
+.kSaver .kSaverTime { font-size: clamp(34px, 12vw, 52px); font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; line-height: 1; }
+.kSaver .kSaverDate { font-size: 9px; opacity: 0.8; }
+.kSaver .kSaverFoot { margin-top: 8px; font-size: 8px; opacity: 0.55; }
+.kSaver .kSaverBars { font-size: 14px; letter-spacing: -1px; opacity: 0.8; }
+.kSaver .kSaverBg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  filter: grayscale(0.3) brightness(0.9);
+  z-index: -1;
+}
+.kSaver .kSaverBg.wall-sunset { background-image: url("img/wall-sunset.jpg"); }
+.kSaver .kSaverBg.wall-city { background-image: url("img/wall-city.jpg"); }
+.kSaver .kSaverBg.wall-lcd { background-image: url("img/wall-lcd.jpg"); }
+.kSaver .kSaverBg.wall-paper { background-image: url("img/wall-paper.jpg"); }
+
+/* ---------- Cardinal keypad row ---------- */
+.kRowLR { display: flex; gap: 6px; align-items: stretch; }
+.kRowLR .btn {
+  flex: 1 1 0;
+  padding: 8px 0;
+  font-size: calc(1.4rem * var(--font-mult));
+}
+.navPad .btn.left,
+.navPad .btn.right { opacity: 0.82; }
+.navPad .btn.appskey {
+  flex: 0 0 auto;
+  width: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: calc(1.2rem * var(--font-mult));
+  line-height: 1;
+  color: var(--accent);
+  opacity: 1;
+  background: linear-gradient(var(--key-bg-1), var(--key-bg-2));
+  box-shadow:
+    0 2px 0 #05090b,
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.navPad .btn.appskey:active { transform: translateY(1px); filter: brightness(1.3); }
+
+/* ---------- Small helper text ---------- */
+.kNote { font-size: 8px; opacity: 0.7; letter-spacing: 0.02em; }
+.kArrowRow { display: flex; gap: 6px; align-items: center; justify-content: center; }
+
+/* ---------- High-contrast override ---------- */
+body.high-contrast[data-app-mode="kadunda"] .display,
+body.high-contrast[data-app-mode="kadunda"] .kLauncher,
+body.high-contrast[data-app-mode="kadunda"] .kStage {
+  background: #000;
+  background-image: none;
+  color: #0f0;
+}
+body.high-contrast[data-app-mode="kadunda"] .kStatus,
+body.high-contrast[data-app-mode="kadunda"] .kTicker {
+  background: #000;
+  color: #0f0;
+  border-color: #0f0;
+}
+body.high-contrast[data-app-mode="kadunda"] .kTile {
+  background: #000;
+  color: #0f0;
+  border-color: #0f0;
+}
+body.high-contrast[data-app-mode="kadunda"] .kTile.sel {
+  background: #063;
+  outline-color: #0f0;
+}
+body.high-contrast[data-app-mode="kadunda"] .kBtn {
+  background: #000;
+  color: #0f0;
+  border-color: #0f0;
+}
+body.high-contrast[data-app-mode="kadunda"] .kBtn.primary { background: #0f0; color: #000; }
+body.high-contrast[data-app-mode="kadunda"] #kSnake { border-color: #0f0; }
+
+/* ---------- Compact layout ---------- */
+@media (max-height: 800px) {
+  .kStatus { font-size: 8px; padding: 2px 8px; }
+  .kTicker { font-size: 8px; }
+  .kGrid { gap: 4px; }
+  .kTile { font-size: 7px; }
+  .kTile .kIcon { font-size: 14px; }
+  .kLauncherFoot { font-size: 7px; }
+  .kRowLR .btn { padding: 6px 0; }
+  .navPad .btn.appskey { width: 27px; }
+}

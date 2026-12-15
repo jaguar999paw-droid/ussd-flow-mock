@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>KDN — KADUNDA Feature Phone Experience</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/kadunda.css">
+  <link rel="stylesheet" href="assets/kadunda_panels.css">
+</head>
+<body data-app-mode="kadunda">
+  <div class="phoneFrame app" data-status="options">
+    <div class="displayFrame">
+      <div class="display">
+        <div class="kHead">
+          <div id="kStatus" class="kStatus" aria-label="Phone status">
+            <span class="kSig" id="kSignal" title="Signal">▂▄▆█</span>
+            <span class="kCarrier" id="kCarrier">Safaricom</span>
+            <span class="kSpacer"></span>
+            <span class="kUnread" id="kUnread" title="Unread messages">0</span>
+            <span class="kBattery" id="kBattery" title="Battery">▮ 87%</span>
+            <span class="kClock" id="kClock">00:00</span>
+          </div>
+          <div id="kTicker" class="kTicker" aria-live="polite">KDN · KADUNDA</div>
+        </div>
+        <div class="overlay"></div>
+        <div id="breadcrumb" class="breadcrumb"></div>
+        <div class="content"></div>
+        <div class="kFoot">
+          <div id="inputEcho" class="inputEcho"></div>
+          <div class="actionsPad">
+            <div class="act" data-action="back" title="Back one screen (Esc / *)">‹ Back</div>
+            <div class="act" data-action="del" title="Delete one character (Backspace). Hold to delete all">⌫ Del</div>
+            <div class="act" data-action="clear" title="Delete all (Delete key)">CLR</div>
+            <div class="act" data-action="send" title="Submit (Enter / #)">Send ▸</div>
+            <div class="act" data-action="help" title="Contextual help (*0)">?</div>
+            <div class="act" data-action="menu" title="Main menu (*9)">☰</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Brand plate on the phone body (KDN = short for KADUNDA). The old
+         navigation-helper strip (#keyHints) is intentionally gone. -->
+    <div class="kBrand" role="img" aria-label="KDN, short for Kadunda" title="KDN — Kadunda">KDN</div>
+
+    <div class="btnSet navPad">
+      <div class="keyboardCol">
+        <div class="btn confirm" data-key="ok">OK</div>
+        <div class="btn" data-key="call">call</div>
+      </div>
+      <div class="keyboardCol">
+        <div class="btn up" data-key="up">⌃</div>
+        <div class="kRowLR">
+          <div class="btn left" data-key="left" title="Left / page up">‹</div>
+          <div class="btn appskey" id="kAppsKey" data-key="apps" title="Apps — open the app grid" role="button" aria-label="Apps">▦</div>
+          <div class="btn right" data-key="right" title="Right / page down">›</div>
+        </div>
+        <div class="btn down" data-key="down">⌄</div>
+      </div>
+      <div class="keyboardCol">
+        <div class="btn cancel" data-key="back">‹</div>
+        <div class="btn" data-key="end">end</div>
+      </div>
+    </div>
+
+    <div class="symbolPad" aria-label="Symbol keys">
+      <div class="sym" data-char="+">+</div>
+      <div class="sym" data-char="-">−</div>
+      <div class="sym" data-char=".">.</div>
+      <div class="sym" data-char="/">/</div>
+      <div class="sym" data-char="@">@</div>
+      <div class="sym" data-char="_">_</div>
+      <div class="sym" data-char="*">*</div>
+      <div class="sym" data-char="#">#</div>
+    </div>
+
+    <div class="btnSet numPad">
+      <div class="keyboardCol">
+        <div class="btn" data-key="1"><span class="digit">1</span><span class="sub">.,</span></div>
+        <div class="btn" data-key="4"><span class="digit">4</span><span class="sub">GHI</span></div>
+        <div class="btn" data-key="7"><span class="digit">7</span><span class="sub">PQRS</span></div>
+        <div class="btn" data-key="*" title="Shortcut prefix. Hold for help"><span class="digit">*</span><span class="sub">+</span></div>
+      </div>
+      <div class="keyboardCol">
+        <div class="btn" data-key="2"><span class="digit">2</span><span class="sub">ABC</span></div>
+        <div class="btn" data-key="5"><span class="digit">5</span><span class="sub">JKL</span></div>
+        <div class="btn" data-key="8"><span class="digit">8</span><span class="sub">TUV</span></div>
+        <div class="btn" data-key="0" title="Hold for +"><span class="digit">0</span><span class="sub">space</span></div>
+      </div>
+      <div class="keyboardCol">
+        <div class="btn" data-key="3"><span class="digit">3</span><span class="sub">DEF</span></div>
+        <div class="btn" data-key="6"><span class="digit">6</span><span class="sub">MNO</span></div>
+        <div class="btn" data-key="9"><span class="digit">9</span><span class="sub">WXYZ</span></div>
+        <div class="btn" data-key="#" title="Send / submit"><span class="digit">#</span><span class="sub">↵</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/main.js"></script>
+  <script src="assets/kadunda_flow.js"></script>
+  <script src="assets/kadunda_panels.js"></script>
+</body>
+</html>

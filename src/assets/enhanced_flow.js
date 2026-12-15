@@ -62,7 +62,12 @@ var homeMenu = [
   { title: "My Account", confirm: displayMyAccountMenu },
   { title: "Loans & Savings", confirm: displayLoansSavingsMenu },
   { title: "Settings", confirm: displaySettingsMenu },
+  { title: "KADUNDA (extras)", confirm: openKadundaMode },
 ];
+
+function openKadundaMode() {
+  window.location.href = 'kadunda.html';
+}
 
 // ============================================
 // SETTINGS (accessibility + data)
@@ -621,7 +626,7 @@ function completeTransaction() {
 
   EnhancementEngine.pushScreen('success', 'Done');
   return render({
-    content: `${tx.buildSuccess(tx.fee, ref)}\nRef: ${ref}\n${DIV}\n*9 Home · *4 Repeat · Copy`,
+    content: `${tx.buildSuccess(tx.fee, ref)}\nRef: ${ref}\n${DIV}\n*9 Home · *4 Repeat`,
     status: "final"
   });
 }
@@ -846,7 +851,7 @@ function displayBalance() {
     content: `M-PESA Balance
 KES 42,300.00
 ${DIV}
-*9 Main Menu · Copy`,
+*9 Main Menu`,
     status: "final"
   });
 }
@@ -862,7 +867,7 @@ function displayMiniStatement() {
 3. KES 500 Airtime
    Ref: NLK121 | Bal: 48,500
 ${DIV}
-*9 Main Menu · Copy`,
+*9 Main Menu`,
     status: "final"
   });
 }

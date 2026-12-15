@@ -43,16 +43,11 @@ function send(dom) { click(dom, `.actionsPad [data-action="send"]`); }
 function del(dom) { click(dom, `.actionsPad [data-action="del"]`); }
 function clear(dom) { click(dom, `.actionsPad [data-action="clear"]`); }
 function back(dom) { click(dom, `.actionsPad [data-action="back"]`); }
-function copy(dom) { click(dom, `.actionsPad [data-action="copy"]`); }
 function type(dom, s) { for (const c of s) key(dom, c); }
 function letters(dom, s) {
   for (const c of s) {
     dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: c, bubbles: true }));
   }
-}
-function toast(dom) {
-  const t = dom.window.document.getElementById('toast');
-  return t ? t.textContent : '';
 }
 function star(dom, digit) {
   key(dom, '*');
@@ -196,7 +191,7 @@ function check(name, cond, extra) {
   type(dom, '1234'); send(dom); await sleep(1700);
   check('Till success', /Till 987654/.test(text(dom)), text(dom));
 
-  console.log('\n=== ENHANCED: keypad editing, symbols, copy, tappable menus ===');
+  console.log('\n=== ENHANCED: keypad editing, symbols, tappable menus ===');
   dom.window.goHome(); await sleep(20);
   key(dom, '1'); await sleep(10); // phone input
   sym(dom, '+'); await sleep(10);
@@ -218,9 +213,7 @@ function check(name, cond, extra) {
   await sleep(10);
   check('account accepts letters and /', /ACC\/42/.test(echo(dom)), echo(dom));
 
-  dom.window.document.execCommand = () => true;
-  copy(dom); await sleep(20);
-  check('copy button reports success', /copied/i.test(toast(dom)), toast(dom));
+  check('copy key is removed', !dom.window.document.querySelector('[data-action="copy"]') && typeof dom.window.copyScreen === 'undefined');
 
   dom.window.goHome(); await sleep(20);
   click(dom, '.menu-line[data-idx="5"]'); await sleep(20);

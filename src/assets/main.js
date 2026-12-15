@@ -14,13 +14,33 @@
  *
  * Enhanced mode (window.APP_MODE === 'enhanced'):
  *  - Navigation stack + breadcrumbs + Back
- *  - Shortcuts: *1 last recipient, *2 fav amount, ** pause, *0 help, *9 home
+ *  - Payment shortcuts: *1 Fuliza, *2 PayBill, *3 Till, *4 repeat last payment
+ *  - Session shortcuts: * back, ** pause, *0 help, *9 home
  *  - Session pause/resume token
  *  - Accessibility (language, font size, contrast, voice)
  * ==========================================================
  */
 
 /* global $ */
+
+// Resolve the mode before anything renders. Kept as a data attribute so the
+// pages can ship a strict CSP without inline scripts.
+if (!window.APP_MODE) {
+  const modeAttr = document.body && document.body.getAttribute('data-app-mode');
+  window.APP_MODE = modeAttr || 'baseline';
+}
+
+function isEnhancedMode() {
+  return window.APP_MODE === 'enhanced' || window.APP_MODE === 'kadunda';
+}
+
+function isMpesaEnhancedMode() {
+  return window.APP_MODE === 'enhanced';
+}
+
+function appHomeLabel() {
+  return window.APP_HOME_LABEL || (window.APP_MODE === 'kadunda' ? 'KADUNDA' : 'M-PESA');
+}
 
 // ============================================================
 // GLOBAL STATE
@@ -224,9 +244,12 @@ function updateEcho() {
   el.style.display = 'flex';
   const kind = inferKind();
   const shown = formatTyping(inputBuffer, kind);
+  const shownHtml = shown
+    ? escapeHtml(String(shown))
+    : '<span class="echo-placeholder">_</span>';
   el.innerHTML =
-    `<span class="echo-label">${labelFor(kind)}</span>` +
-    `<span class="echo-value">${shown || '<span class="echo-placeholder">_</span>'}</span>` +
+    `<span class="echo-label">${escapeHtml(labelFor(kind))}</span>` +
+    `<span class="echo-value">${shownHtml}</span>` +
     `<span class="echo-caret"></span>`;
   renderHints();
 }
@@ -244,7 +267,6 @@ function updateControls() {
   show('back', !blocked && currentStatus !== 'final');
   show('del', input);
   show('clear', input);
-  show('copy', !blocked);
   show('send', input);
   show('help', !blocked);
   show('menu', currentStatus !== 'final');
@@ -261,18 +283,27 @@ function updateControls() {
 function renderHints() {
   const el = document.getElementById('keyHints');
   if (!el) return;
-  if (window.APP_MODE !== 'enhanced') { el.style.display = 'none'; return; }
+  if (!isEnhancedMode()) { el.style.display = 'none'; return; }
   el.style.display = 'block';
+
+  if (typeof window.APP_HINTS === 'function') {
+    el.textContent = window.APP_HINTS({ status: currentStatus, inputMode: isInputMode(), kind: inferKind(), buffer: inputBuffer });
+    return;
+  }
 
   if (currentStatus === 'transition') { el.textContent = 'Processing… please wait'; return; }
   if (currentStatus === 'final') {
-    el.textContent = '⧉ Copy receipt · *9 Home · *0 Help';
+    el.textContent = '*9 Home · *0 Help';
     return;
   }
   if (isInputMode()) {
     const kind = inferKind();
     const left = Math.max(0, maxLenFor(kind) - inputBuffer.length);
-    el.textContent = `${labelFor(kind)} · ${left} left · ⌫ one · CLR all · ⧉ Copy · ‹ Back`;
+    el.textContent = `${labelFor(kind)} · ${left} left · ⌫ one · CLR all · ‹ Back`;
+    return;
+  }
+  if (window.APP_MODE === 'kadunda') {
+    el.textContent = '1–9 choose · ↑↓ + OK · *1 Music · *2 Movies · *3 Files · *0 Help · *9 Home';
     return;
   }
   el.textContent = '1–9 choose · ↑↓ + OK · *1 Fuliza · *2 PayBill · *3 Till · *4 Repeat · *0 Help';
@@ -317,46 +348,6 @@ function haptic(ms = 8) {
     if (navigator.vibrate) navigator.vibrate(ms);
   } catch (e) { /* not supported */ }
 }
-
-// ============================================================
-// COPY SCREEN (receipts, references, prompts)
-// ============================================================
-
-async function copyScreen() {
-  const parts = [];
-  if (currentContent) parts.push(currentContent);
-  if (isInputMode()) {
-    const kind = inferKind();
-    const value = formatTyping(inputBuffer, kind);
-    if (value) parts.push(`${labelFor(kind)}: ${value}`);
-  }
-  const payload = parts.join('\n').trim() || 'USSD';
-  let ok = false;
-
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(payload);
-      ok = true;
-    }
-  } catch (e) { /* fall through to legacy path */ }
-
-  if (!ok) {
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = payload;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      ok = document.execCommand('copy');
-      document.body.removeChild(ta);
-    } catch (e) { ok = false; }
-  }
-
-  showToast(ok ? 'Screen copied' : 'Copy not available in this browser');
-}
-window.copyScreen = copyScreen;
 
 // ============================================================
 // MENU DECORATION (tappable, keyboard-highlightable rows)
@@ -420,7 +411,7 @@ async function render(options = {}) {
   const ov = $overlay();
   if (ov) { ov.style.display = 'none'; ov.innerHTML = ''; }
 
-  if (window.APP_MODE === 'enhanced' && window.EnhancementEngine) {
+  if (isEnhancedMode() && window.EnhancementEngine) {
     EnhancementEngine.renderBreadcrumb();
     speak(stripForSpeech(content));
   }
@@ -478,7 +469,7 @@ function stripForSpeech(content) {
 }
 function speak(text) {
   if (!window.speechSynthesis) return;
-  if (window.APP_MODE !== 'enhanced') return;
+  if (!isEnhancedMode()) return;
   if (!window.EnhancementEngine || !EnhancementEngine.getAccessibility().voiceEnabled) return;
   try {
     const u = new SpeechSynthesisUtterance(text);
@@ -574,7 +565,7 @@ function handleSend() {
 }
 
 function handleBack() {
-  if (window.APP_MODE === 'enhanced') {
+  if (isEnhancedMode()) {
     goBackEnhanced();
   } else {
     // Standard USSD: red key ends the session
@@ -583,15 +574,17 @@ function handleBack() {
 }
 
 function goHome() {
-  if (window.APP_MODE === 'enhanced' && window.EnhancementEngine) EnhancementEngine.clearStack();
+  if (isEnhancedMode() && window.EnhancementEngine) EnhancementEngine.clearStack();
   if (typeof displayHomeMenu === 'function') displayHomeMenu();
 }
 
 function navigateTo(screenId, params) {
-  const map = window.SCREEN_MAP || {};
+  const map = Object.assign({}, window.SCREEN_MAP || {}, window.APP_SCREEN_MAP || {});
   const fnName = map[screenId];
   if (fnName && typeof window[fnName] === 'function') {
     window[fnName](params || {});
+  } else if (typeof window.APP_NAVIGATE === 'function') {
+    window.APP_NAVIGATE(screenId, params || {});
   } else if (typeof displayHomeMenu === 'function') {
     displayHomeMenu();
   }
@@ -625,8 +618,8 @@ window.goHome = goHome;
 // ============================================================
 
 function handleStar() {
-  if (window.APP_MODE !== 'enhanced') return; // in standard USSD '*' is not interactive
-  if (currentStatus === 'final' || currentStatus === 'transition' || currentStatus === 'error') return;
+  if (!isEnhancedMode()) return; // in standard USSD '*' is not interactive
+  if (currentStatus === 'transition' || currentStatus === 'error') return;
 
   if (!starPending) {
     starPending = true;
@@ -654,27 +647,40 @@ function resolveStar(digit) {
 }
 
 function handleStarShortcut(code) {
-  switch (code) {
-    case '*0': shortcutHelp(); break;
-    case '*1': jumpToShortcut('startFuliza'); break;
-    case '*2': jumpToShortcut('startPaybill'); break;
-    case '*3': jumpToShortcut('startTill'); break;
-    case '*4': jumpToShortcut('repeatLastPayment'); break;
-    case '*9': goHome(); break;
-    default: showToast('Unknown shortcut ' + code);
+  if (code === '*0') { shortcutHelp(); return; }
+  if (code === '*9') { goHome(); return; }
+
+  // App-specific shortcuts (KADUNDA / future modes).
+  if (window.APP_SHORTCUTS && typeof window.APP_SHORTCUTS[code] === 'function') {
+    window.APP_SHORTCUTS[code]();
+    return;
   }
+
+  // M-PESA enhanced payment shortcuts.
+  if (isMpesaEnhancedMode()) {
+    switch (code) {
+      case '*1': jumpToShortcut('startFuliza'); break;
+      case '*2': jumpToShortcut('startPaybill'); break;
+      case '*3': jumpToShortcut('startTill'); break;
+      case '*4': jumpToShortcut('repeatLastPayment'); break;
+      default: showToast('Unknown shortcut ' + code);
+    }
+    return;
+  }
+
+  showToast('Unknown shortcut ' + code);
 }
 
 // Payment shortcuts start from a clean stack so Back always returns home.
 function jumpToShortcut(fnName) {
-  if (window.APP_MODE !== 'enhanced') return;
+  if (!isMpesaEnhancedMode()) return;
   if (typeof window[fnName] !== 'function') {
     showToast('Shortcut not available');
     return;
   }
   if (window.EnhancementEngine) {
     EnhancementEngine.clearStack();
-    EnhancementEngine.pushScreen('home', 'M-PESA');
+    EnhancementEngine.pushScreen('home', appHomeLabel());
   }
   window[fnName]();
 }
@@ -698,18 +704,50 @@ function saveState() {
       stack: navStack.map(s => ({ screenId: s.screenId, label: s.label, params: s.params, timestamp: s.timestamp })),
       timestamp: Date.now(),
     }));
-    localStorage.setItem('ussd_prefs_v1', JSON.stringify(userPrefs));
-    localStorage.setItem('ussd_access_v1', JSON.stringify(accessibility));
+    localStorage.setItem(PREFS_KEY, JSON.stringify(userPrefs));
+    localStorage.setItem(ACCESS_KEY, JSON.stringify(accessibility));
   } catch (e) { /* ignore */ }
 }
 
+const PREFS_KEY = 'ussd_prefs_v1';
+const ACCESS_KEY = 'ussd_access_v1';
+const LANGUAGES = ['en', 'sw'];
+const FONT_SIZES = ['small', 'normal', 'large'];
+
 function loadState() {
   try {
-    const prefs = localStorage.getItem('ussd_prefs_v1');
-    if (prefs) Object.assign(userPrefs, JSON.parse(prefs));
-    const acc = localStorage.getItem('ussd_access_v1');
-    if (acc) Object.assign(accessibility, JSON.parse(acc));
-  } catch (e) { /* ignore */ }
+    const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+    if (prefs && typeof prefs === 'object') {
+      // Copy only known, type-checked fields so tampered storage cannot
+      // pollute prototypes or inject unexpected data into the flow.
+      userPrefs.lastRecipient =
+        prefs.lastRecipient && typeof prefs.lastRecipient === 'object' && typeof prefs.lastRecipient.phone === 'string'
+          ? { phone: prefs.lastRecipient.phone, name: String(prefs.lastRecipient.name || ''), timestamp: Number(prefs.lastRecipient.timestamp) || Date.now() }
+          : null;
+      userPrefs.favoriteAmounts = Array.isArray(prefs.favoriteAmounts)
+        ? prefs.favoriteAmounts.filter(a => Number.isInteger(a)).slice(0, 5)
+        : [];
+      userPrefs.recentContacts = Array.isArray(prefs.recentContacts)
+        ? prefs.recentContacts
+            .filter(c => c && typeof c === 'object' && typeof c.phone === 'string')
+            .slice(0, 10)
+            .map(c => ({ phone: c.phone, name: String(c.name || ''), timestamp: Number(c.timestamp) || Date.now() }))
+        : [];
+      userPrefs.lastTransaction = null;
+      if (prefs.lastTransaction && typeof prefs.lastTransaction === 'object' && !Array.isArray(prefs.lastTransaction)) {
+        const lastTx = { ...prefs.lastTransaction };
+        delete lastTx.pin;
+        userPrefs.lastTransaction = lastTx;
+      }
+    }
+    const acc = JSON.parse(localStorage.getItem(ACCESS_KEY) || 'null');
+    if (acc && typeof acc === 'object') {
+      if (LANGUAGES.includes(acc.language)) accessibility.language = acc.language;
+      if (FONT_SIZES.includes(acc.fontSize)) accessibility.fontSize = acc.fontSize;
+      if (typeof acc.highContrast === 'boolean') accessibility.highContrast = acc.highContrast;
+      if (typeof acc.voiceEnabled === 'boolean') accessibility.voiceEnabled = acc.voiceEnabled;
+    }
+  } catch (e) { /* ignore corrupt or unavailable storage */ }
 }
 
 const EnhancementEngine = {
@@ -743,10 +781,10 @@ const EnhancementEngine = {
   renderBreadcrumb() {
     const el = document.getElementById('breadcrumb');
     if (!el) return;
-    if (window.APP_MODE !== 'enhanced') { el.style.display = 'none'; return; }
+    if (!isEnhancedMode()) { el.style.display = 'none'; return; }
     el.style.display = 'block';
     const trail = navStack.map(s => s.label).join(' › ');
-    el.textContent = trail || 'M-PESA';
+    el.textContent = trail || appHomeLabel();
   },
 
   // --- input ---
@@ -781,6 +819,16 @@ const EnhancementEngine = {
 
   // --- shortcuts registry (for hints) ---
   getActiveShortcuts() {
+    if (typeof window.APP_GET_SHORTCUTS === 'function') return window.APP_GET_SHORTCUTS();
+    if (window.APP_MODE === 'kadunda') {
+      return [
+        { code: '*1', label: 'Music Corner' },
+        { code: '*2', label: 'Movie Bucket' },
+        { code: '*3', label: 'File Exchange' },
+        { code: '*0', label: 'Help' },
+        { code: '*9', label: 'Home' },
+      ];
+    }
     return [
       { code: '*1', label: 'Fuliza' },
       { code: '*2', label: 'PayBill' },
@@ -920,8 +968,8 @@ function shortcutPauseSession() {
       `Your resume code:\n` +
       `${token}\n` +
       `──────────────────\n` +
-      `Dial *123*1# or enter the\n` +
-      `code to continue within 24h.\n` +
+      `Keep this code to continue\n` +
+      `this session within 24h.\n` +
       `${datasetToList(pauseOptions)}`,
     dataset: pauseOptions,
     status: 'options',
@@ -979,6 +1027,22 @@ function shortcutHelp() {
 }
 
 function defaultHelpText() {
+  if (typeof window.APP_HELP_TEXT === 'function') return window.APP_HELP_TEXT();
+  if (window.APP_MODE === 'kadunda') {
+    return (
+      `KADUNDA Help\n──────────────────\n` +
+      `*1  Music Corner\n` +
+      `*2  Movie Bucket\n` +
+      `*3  File Exchange\n` +
+      `*0  this help\n` +
+      `*9  main menu\n` +
+      `*   back one step\n` +
+      `**  pause session\n` +
+      `──────────────────\n` +
+      `1–9 select · OK send\n` +
+      `⌫ one · CLR all`
+    );
+  }
   return (
     `M-PESA Help\n──────────────────\n` +
     `*1  Fuliza\n` +
@@ -989,7 +1053,7 @@ function defaultHelpText() {
     `*9  main menu\n` +
     `*   back one step\n` +
     `──────────────────\n` +
-    `⌫ one · CLR all · ⧉ Copy\n` +
+    `⌫ one · CLR all\n` +
     `Support: dial 100`
   );
 }
@@ -1106,7 +1170,6 @@ function bindUI() {
       if (action === 'back') handleBack();
       else if (action === 'del') handleBackspace();
       else if (action === 'clear') handleClear();
-      else if (action === 'copy') copyScreen();
       else if (action === 'send') handleSend();
       else if (action === 'help') shortcutHelp();
       else if (action === 'menu') goHome();
@@ -1171,11 +1234,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!window.APP_MODE) window.APP_MODE = 'baseline';
 
   const breadcrumb = document.getElementById('breadcrumb');
-  if (breadcrumb) breadcrumb.style.display = window.APP_MODE === 'enhanced' ? 'block' : 'none';
+  if (breadcrumb) breadcrumb.style.display = isEnhancedMode() ? 'block' : 'none';
 
   bindUI();
 
-  if (window.APP_MODE === 'enhanced') {
+  if (isEnhancedMode()) {
     loadState();
     EnhancementEngine.applyAccessibility();
     EnhancementEngine.renderBreadcrumb();

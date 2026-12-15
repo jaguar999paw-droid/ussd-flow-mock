@@ -1,0 +1,896 @@
+/* ==========================================================
+   KADUNDA PANELS — boot, lock, home and rich app interfaces
+   Loaded after kadunda.css. No external assets, no inline styles.
+   ========================================================== */
+
+/* ---------- Image wallpapers ---------- */
+body[data-app-mode="kadunda"][data-kwall="sunset"] .display {
+  background-image:
+    linear-gradient(rgba(4, 16, 9, 0.25), rgba(4, 16, 9, 0.45)),
+    url("img/wall-sunset.jpg");
+  background-size: cover;
+  background-position: center;
+}
+body[data-app-mode="kadunda"][data-kwall="city"] .display {
+  background-image:
+    linear-gradient(rgba(2, 8, 12, 0.25), rgba(2, 8, 12, 0.45)),
+    url("img/wall-city.jpg");
+  background-size: cover;
+  background-position: center;
+}
+body[data-app-mode="kadunda"][data-kwall="lcd"] .display {
+  background-image:
+    linear-gradient(rgba(2, 10, 5, 0.35), rgba(2, 10, 5, 0.55)),
+    url("img/wall-lcd.jpg");
+  background-size: cover;
+  background-position: center;
+}
+body[data-app-mode="kadunda"][data-kwall="paper"] .display {
+  background-image:
+    linear-gradient(rgba(250, 244, 226, 0.35), rgba(240, 230, 204, 0.55)),
+    url("img/wall-paper.jpg");
+  background-size: cover;
+  background-position: center;
+}
+
+/* Home and panels sit on a light scrim so the photo wallpapers stay visible. */
+body[data-app-mode="kadunda"] .kLauncher {
+  background: color-mix(in srgb, var(--screen-bg) 48%, transparent);
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.16));
+  padding: 4px 7px 5px;
+  gap: 4px;
+  backdrop-filter: blur(0.5px);
+}
+body[data-app-mode="kadunda"][data-ktheme="paper"] .kLauncher {
+  background: color-mix(in srgb, #f6edda 62%, transparent);
+  background-image: none;
+}
+
+/* ---------- Boot (theme-aware, ~5 s power-on show) ---------- */
+.kBoot {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--screen-bg), var(--screen-bg-2));
+  color: var(--screen-ink);
+  font-family: ui-monospace, "Courier New", monospace;
+  text-align: center;
+  animation: kBootIn 320ms ease-out;
+}
+.kBoot.off { animation: kFadeOut 280ms ease-in forwards; }
+.kBootScan {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--accent) 16%, transparent) 50%, transparent 100%);
+  background-size: 100% 28%;
+  background-repeat: no-repeat;
+  animation: kBootSweep 3000ms linear infinite;
+  opacity: 0.7;
+}
+.kBootLogo {
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  image-rendering: auto;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent);
+  animation: kBootPulse 2000ms ease-in-out infinite alternate, kBootGlow 3000ms ease-in-out infinite alternate;
+}
+.kBootName { font-size: 20px; font-weight: 700; letter-spacing: 0.22em; margin-top: 6px; }
+.kBootOs { font-size: 8px; letter-spacing: 0.24em; opacity: 0.62; text-transform: uppercase; }
+.kBootBar {
+  width: 58%;
+  height: 4px;
+  margin: 9px 0 3px;
+  border: 1px solid color-mix(in srgb, var(--screen-ink) 32%, transparent);
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, #000 32%, transparent);
+}
+.kBootBar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: kBootLoad 6000ms cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+}
+.kBootLog { font-size: 8px; letter-spacing: 0.08em; opacity: 0.78; min-height: 1.3em; }
+.kBootSkip { font-size: 7px; letter-spacing: 0.16em; opacity: 0.45; margin-top: 6px; }
+
+@keyframes kBootIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes kBootLoad { 0% { width: 0; } 30% { width: 30%; } 55% { width: 60%; } 75% { width: 80%; } 100% { width: 100%; } }
+@keyframes kBootSweep { from { background-position: 0 -30%; } to { background-position: 0 130%; } }
+@keyframes kBootPulse { from { transform: scale(1); filter: brightness(0.95); } to { transform: scale(1.06); filter: brightness(1.15); } }
+@keyframes kBootGlow { from { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent); } to { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 30px color-mix(in srgb, var(--accent) 50%, transparent); } }
+
+/* ---------- Lock screen ---------- */
+.kLock {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 12px 10px;
+  color: #f4f8e8;
+  font-family: ui-monospace, "Courier New", monospace;
+  background-color: #0a1710;
+  background-image: linear-gradient(rgba(3, 12, 7, 0.35), rgba(3, 12, 7, 0.72)), url("img/wall-sunset.jpg");
+  background-size: cover;
+  background-position: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  animation: kBootIn 220ms ease-out;
+}
+.kLock.off { animation: kFadeOut 220ms ease-in forwards; }
+.kLock.shake { animation: kShake 380ms ease-in-out; }
+body[data-kwall="city"] .kLock { background-image: linear-gradient(rgba(2, 8, 12, 0.35), rgba(2, 8, 12, 0.72)), url("img/wall-city.jpg"); }
+body[data-kwall="lcd"] .kLock { background-image: linear-gradient(rgba(2, 10, 5, 0.45), rgba(2, 10, 5, 0.78)), url("img/wall-lcd.jpg"); }
+body[data-kwall="paper"] .kLock { background-image: linear-gradient(rgba(30, 26, 18, 0.42), rgba(30, 26, 18, 0.66)), url("img/wall-paper.jpg"); }
+
+
+.kLockTop { display: flex; justify-content: space-between; font-size: 8.5px; letter-spacing: 0.06em; opacity: 0.9; }
+.kLockMain { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: -6px; }
+.kLockTime { font-size: clamp(38px, 15vw, 56px); font-weight: 700; line-height: 1; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.kLockDate { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.85; }
+.kLockMsg { margin-top: 14px; font-size: 9px; letter-spacing: 0.08em; opacity: 0.92; min-height: 1.2em; }
+.kLockDots { display: flex; gap: 8px; margin: 6px 0 2px; }
+.kLockDots i {
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 1px solid rgba(244, 248, 232, 0.7);
+  background: transparent;
+  transition: background 120ms ease, transform 120ms ease;
+}
+.kLockDots i.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); transform: scale(1.08); }
+.kLockHint { font-size: 7.5px; letter-spacing: 0.1em; opacity: 0.6; }
+.kLockFoot { text-align: center; font-size: 7.5px; letter-spacing: 0.12em; opacity: 0.7; }
+
+@keyframes kShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* ---------- Power off ---------- */
+.kPower {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: linear-gradient(180deg, var(--screen-bg-2), #000);
+  color: var(--screen-ink);
+  font-family: ui-monospace, monospace;
+}
+.kPowerLogo { font-size: 16px; letter-spacing: 0.3em; opacity: 0.55; }
+.kPowerHint { font-size: 7.5px; letter-spacing: 0.14em; opacity: 0.4; }
+
+/* ---------- Home additions ---------- */
+.kHomeTop {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 1px 2px 3px;
+  color: var(--screen-ink);
+}
+.kHomeClock { font-size: 20px; font-weight: 700; line-height: 1; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.kHomeDate { font-size: 7.5px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.75; margin-top: 2px; }
+.kHomeBadges { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.kHomeChip {
+  font-size: 7.5px;
+  padding: 1px 5px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--k-tile) 70%, transparent);
+}
+.kHomeDock {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--k-status-line);
+}
+.kDockBtn {
+  appearance: none;
+  border: 1px solid var(--k-status-line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  font-size: 7px;
+  letter-spacing: 0.02em;
+  padding: 4px 0 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.kDockBtn:active { filter: brightness(1.2); }
+.kLauncher .kGrid { gap: 4px; }
+.kLauncher .kTile { border-radius: 7px; gap: 1px; }
+.kLauncher .kTile .kIcon { font-size: 17px; }
+.kLauncher .kTile:nth-child(1) .kIcon { color: #ffcf6b; }
+.kLauncher .kTile:nth-child(2) .kIcon { color: #ff9d8a; }
+.kLauncher .kTile:nth-child(3) .kIcon { color: #9fd0ff; }
+.kLauncher .kTile:nth-child(4) .kIcon { color: #b6f08a; }
+.kLauncher .kTile:nth-child(5) .kIcon { color: #ffd18a; }
+.kLauncher .kTile:nth-child(6) .kIcon { color: #9fe8d8; }
+.kLauncher .kTile:nth-child(7) .kIcon { color: #f0b6ff; }
+.kLauncher .kTile:nth-child(8) .kIcon { color: #ffb3c8; }
+.kLauncher .kTile:nth-child(9) .kIcon { color: #d8d8d8; }
+.kLauncherFoot { font-size: 7px; padding-top: 2px; align-items: center; }
+.kHomeBack {
+  appearance: none;
+  border: 1px solid var(--k-status-line);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  font-size: 6.5px;
+  padding: 1px 5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kHomeBack:active { filter: brightness(1.2); }
+
+/* ---------- Home landing page (shown before the app grid) ---------- */
+.kHomePage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px 7px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--screen-ink);
+  font-family: ui-monospace, "Courier New", monospace;
+  white-space: normal;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--screen-bg) 24%, transparent), color-mix(in srgb, var(--screen-bg) 58%, transparent));
+  animation: kHomeIn 260ms ease-out;
+}
+body[data-ktheme="paper"] .kHomePage {
+  background: linear-gradient(180deg, rgba(250, 244, 226, 0.32), rgba(246, 237, 218, 0.62));
+}
+@keyframes kHomeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+
+.kHomeGreet { display: flex; align-items: center; gap: 6px; }
+.kHomeGreet .kpAv { width: 26px; height: 26px; font-size: 9px; }
+.kHomeGreetText { flex: 1 1 auto; min-width: 0; }
+.kHomeHello { font-size: 8.5px; font-weight: 700; letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kHomeBadges { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.kHomeChip {
+  padding: 1px 5px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
+  color: var(--k-tile-ink);
+  font-size: 7.5px;
+  white-space: nowrap;
+}
+
+.kHomeClockWrap { text-align: center; padding: 1px 0 2px; margin-top: auto; }
+.kHomeClock { font-size: clamp(34px, 13vw, 48px); font-weight: 700; line-height: 0.95; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.kHomeCarrier { font-size: 7px; letter-spacing: 0.16em; opacity: 0.78; text-transform: uppercase; margin-top: 1px; }
+
+/* Slim now/tonight strip: one line, small thumb, tap to open. */
+.kHomeNow {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--k-tile) 72%, transparent);
+  color: var(--screen-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kHomeNowArt { width: 26px; height: 26px; object-fit: cover; border-radius: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); flex: 0 0 auto; }
+.kHomeNowText { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1 1 auto; }
+.kHomeNowText i { font-size: 6px; letter-spacing: 0.14em; opacity: 0.7; font-style: normal; }
+.kHomeNowText b { font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kHomeNowGo { font-size: 12px; opacity: 0.75; flex: 0 0 auto; }
+.kHomeNow:active { filter: brightness(1.2); }
+
+/* Minimal pre-app dock: the only choices on the standby screen. */
+.kHomeDockRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; flex: 0 0 auto; }
+.kQuickBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 3px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.kQuickIcon { font-size: 14px; line-height: 1; }
+.kQuickText b { font-size: 8px; }
+.kQuickBtn.primary { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
+.kQuickBtn.sel { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--k-hl); }
+.kHomeFoot { font-size: 6.5px; opacity: 0.75; text-align: center; padding-top: 1px; }
+
+/* ---------- Panel base ---------- */
+.content.kPanel {
+  padding: 0;
+  white-space: normal;
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--screen-bg) 84%, transparent);
+  scrollbar-width: thin;
+}
+body[data-ktheme="paper"] .content.kPanel { background: color-mix(in srgb, #f6edda 86%, transparent); }
+.kPanel::-webkit-scrollbar { width: 4px; }
+.kPanel::-webkit-scrollbar-thumb { background: var(--k-status-line); border-radius: 2px; }
+
+.kpHead { padding: 8px 10px 5px; }
+.kpTitle { font-size: 15px; font-weight: 700; letter-spacing: 0.01em; }
+.kpSub { font-size: 7.5px; opacity: 0.7; margin-top: 1px; letter-spacing: 0.04em; }
+.kpKicker { font-size: 6.5px; letter-spacing: 0.2em; opacity: 0.7; text-transform: uppercase; }
+.kpSection {
+  margin: 8px 10px 3px;
+  font-size: 7px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.58;
+  border-bottom: 1px solid var(--k-status-line);
+  padding-bottom: 2px;
+}
+.kpFootNote { padding: 8px 10px 12px; font-size: 7px; opacity: 0.55; line-height: 1.4; }
+.kpMono { font-family: ui-monospace, "Courier New", monospace; font-size: 8px; word-break: break-all; }
+.kpEmpty { padding: 12px 10px; font-size: 8.5px; opacity: 0.65; text-align: center; }
+.kpEmptyCard { margin: 8px 10px; padding: 12px; border: 1px dashed var(--k-status-line); border-radius: 8px; text-align: center; }
+.kpEmptyTitle { font-size: 11px; font-weight: 700; }
+.kpEmptyText { font-size: 8px; opacity: 0.7; margin: 3px 0 8px; }
+
+/* Generic rows, avatars, lists */
+.kpList { display: flex; flex-direction: column; }
+.kpRow, .kpRowBtn, .kpToggleRow, .kpMsgRow, .kpTrack, .kpRing, .kpProfile {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--k-status-line);
+  background: transparent;
+  color: var(--screen-ink);
+  font-family: inherit;
+  font-size: 9px;
+  text-align: left;
+  cursor: pointer;
+}
+.kpRow:active, .kpRowBtn:active, .kpToggleRow:active, .kpMsgRow:active,
+.kpTrack:active, .kpRing:active, .kpProfile:active { background: var(--k-hl); }
+.kpRow.kpSel, .kpMsgRow.kpSel, .kpTrack.kpSel, .kpRing.kpSel, .kpProfile.kpSel,
+.kpPosterCard.kpSel, .kpGameCard.kpSel, .kpTool.kpSel, .kpActionCard.kpSel {
+  background: var(--k-hl);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.kpRowMain { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.kpRowMain b { font-size: 9.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpRowMain i { font-size: 7.5px; font-style: normal; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpChev, .kpRowGo { opacity: 0.55; font-size: 12px; }
+.kpRowGo { font-size: 13px; }
+
+.kpAv {
+  flex: 0 0 auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #08210f;
+  background: #a8d8a0;
+}
+.kpAv1 { background: #f2c98a; }
+.kpAv2 { background: #9fd3e8; }
+.kpAv3 { background: #e8b0c2; }
+.kpAv4 { background: #c9b8f0; }
+
+.kpBtn {
+  appearance: none;
+  border: 1px solid var(--accent);
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 8.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kpBtn.primary { background: var(--accent); color: var(--screen-bg); }
+.kpBtn.small { padding: 4px 7px; font-size: 7.5px; }
+.kpBtn:active { filter: brightness(1.15); transform: translateY(1px); }
+.kpBtnRow { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px; }
+.kpBtnRow .kpBtn { flex: 0 0 auto; }
+
+.kpToggleRow { justify-content: space-between; font-weight: 700; }
+.kpRowBtn { justify-content: space-between; }
+.kpRowBtn b { font-weight: 700; font-size: 8px; opacity: 0.75; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kpRowBtn.danger span { color: #c9503c; }
+body[data-ktheme="night"] .kpRowBtn.danger span,
+body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
+
+/* Switch */
+.kpSwitch {
+  flex: 0 0 auto;
+  width: 30px; height: 16px;
+  border-radius: 9px;
+  border: 1px solid var(--k-status-line);
+  background: rgba(0, 0, 0, 0.18);
+  position: relative;
+  transition: background 140ms ease;
+}
+.kpSwitch i {
+  position: absolute;
+  top: 1px; left: 1px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--screen-ink);
+  opacity: 0.7;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+.kpSwitch.on { background: var(--accent); }
+.kpSwitch.on i { transform: translateX(14px); background: var(--screen-bg); opacity: 1; }
+
+/* Chips and pills */
+.kpPills { display: flex; flex-wrap: wrap; gap: 4px; }
+.kpPill {
+  appearance: none;
+  border: 1px solid var(--k-status-line);
+  background: transparent;
+  color: var(--screen-ink);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 7.5px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.kpPill.on { background: var(--accent); border-color: var(--accent); color: var(--screen-bg); font-weight: 700; }
+.kpField { padding: 7px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 8.5px; font-weight: 700; }
+
+/* ---------- Music ---------- */
+.kpHero {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 9px 10px;
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.18), transparent 70%);
+}
+.kpHeroArt { width: 62px; height: 62px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); }
+.kpHeroText { min-width: 0; flex: 1 1 auto; }
+.kpHeroTitle { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpHeroSub { font-size: 8px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpEq { display: flex; gap: 2px; align-items: flex-end; height: 12px; margin-top: 5px; }
+.kpEq i { width: 3px; height: 3px; background: var(--accent); border-radius: 1px; opacity: 0.45; }
+.kpEq.on i { animation: kpEq 900ms ease-in-out infinite; opacity: 1; }
+.kpEq.on i:nth-child(2) { animation-delay: 120ms; }
+.kpEq.on i:nth-child(3) { animation-delay: 240ms; }
+.kpEq.on i:nth-child(4) { animation-delay: 360ms; }
+.kpEq.on i:nth-child(5) { animation-delay: 180ms; }
+@keyframes kpEq { 0%, 100% { height: 3px; } 50% { height: 12px; } }
+
+.kpControls { display: flex; justify-content: center; gap: 7px; padding: 2px 10px 4px; }
+.kpCtrl {
+  appearance: none;
+  border: 1px solid var(--k-status-line);
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  width: 34px; height: 28px;
+  border-radius: 14px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.kpCtrl.big { width: 46px; background: var(--accent); color: var(--screen-bg); border-color: var(--accent); }
+.kpTabs { display: flex; gap: 2px; padding: 4px 10px 0; border-bottom: 1px solid var(--k-status-line); }
+.kpTab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--screen-ink);
+  font-family: inherit;
+  font-size: 8px;
+  padding: 4px 8px;
+  opacity: 0.6;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.kpTab.on { opacity: 1; border-bottom-color: var(--accent); font-weight: 700; }
+.kpTrack { padding: 6px 10px; }
+.kpTrack.on { background: var(--k-hl); }
+.kpTrackIcon { width: 20px; text-align: center; font-size: 9px; color: var(--accent); }
+.kpTrackMeta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.kpTrackMeta b { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpTrackMeta i { font-style: normal; font-size: 7.5px; opacity: 0.6; }
+.kpTrackTime { font-size: 7.5px; opacity: 0.55; font-variant-numeric: tabular-nums; }
+
+/* ---------- Movies ---------- */
+.kpPosterGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 4px 10px 2px; }
+.kpPosterCard {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--screen-ink);
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.kpPoster { position: relative; display: block; border-radius: 7px; overflow: hidden; border: 1px solid var(--k-status-line); }
+.kpPoster img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+.kpPosterBadge {
+  position: absolute; left: 3px; bottom: 3px;
+  font-size: 5.5px; letter-spacing: 0.1em;
+  padding: 1px 4px; border-radius: 3px;
+  background: rgba(0, 0, 0, 0.68); color: #f4f0d8;
+}
+.kpPosterTitle { display: block; font-size: 8.5px; font-weight: 700; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpPosterMeta { display: block; font-size: 7px; opacity: 0.6; }
+.kpDetail { display: flex; gap: 10px; padding: 10px; }
+.kpDetailPoster { width: 96px; border-radius: 8px; border: 1px solid var(--k-status-line); }
+.kpDetailText { flex: 1 1 auto; min-width: 0; }
+.kpStars { letter-spacing: 1px; font-size: 11px; opacity: 0.35; }
+.kpStars .on { color: var(--accent); opacity: 1; }
+.kpStarsRow { margin: 4px 0; }
+.kpNote { font-size: 8px; opacity: 0.75; line-height: 1.45; }
+
+/* ---------- Files ---------- */
+.kpActionGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 10px; }
+.kpActionCard {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 8px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 8px;
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kpActionIcon { font-size: 16px; color: var(--accent); }
+.kpActionCard b { font-size: 9.5px; }
+.kpActionCard i { font-style: normal; font-size: 7px; opacity: 0.65; line-height: 1.35; }
+.kpFileIcon { flex: 0 0 auto; font-size: 15px; opacity: 0.7; }
+
+/* ---------- Games ---------- */
+.kpGameGrid { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 4px 10px 2px; }
+.kpGameCard {
+  appearance: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 1px 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--k-status-line);
+  color: #f2f6e6;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.kpGameCard.snake { background: linear-gradient(120deg, #0d3a24, #071a10 70%); }
+.kpGameCard.guess { background: linear-gradient(120deg, #3a2a0d, #1a1207 70%); }
+.kpGameArt { grid-row: 1 / span 2; font-size: 26px; text-align: center; color: #b6f08a; }
+.kpGameCard.guess .kpGameArt { color: #ffcf6b; }
+.kpGameCard b { font-size: 11px; }
+.kpGameCard i { font-style: normal; font-size: 7.5px; opacity: 0.65; }
+.kpGamePlay { position: absolute; right: 9px; bottom: 7px; font-size: 7px; letter-spacing: 0.12em; opacity: 0.75; }
+.kpScoreRow { display: flex; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--k-status-line); font-size: 9px; }
+.kpScoreRow b { font-size: 12px; }
+
+/* ---------- Tools ---------- */
+.kpToolGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px 10px 10px; }
+.kpTool {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 8px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 8px;
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kpToolIcon { font-size: 15px; color: var(--accent); }
+.kpTool b { font-size: 9px; }
+.kpTool i { font-style: normal; font-size: 6.8px; opacity: 0.6; line-height: 1.3; }
+
+/* ---------- Messages ---------- */
+.kpMsgRow { align-items: flex-start; padding: 7px 10px; }
+.kpMsgMain { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.kpMsgTop { display: flex; justify-content: space-between; gap: 6px; }
+.kpMsgTop b { font-size: 9.5px; }
+.kpMsgTop i { font-style: normal; font-size: 6.8px; opacity: 0.55; white-space: nowrap; }
+.kpMsgPreview { font-size: 7.8px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpUnread { width: 6px; height: 6px; border-radius: 50%; background: #e0592e; flex: 0 0 auto; margin-top: 5px; }
+.kpMsgRow.unread .kpMsgTop b { font-weight: 800; }
+
+/* Chat */
+.kpChatHead { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--k-status-line); background: color-mix(in srgb, var(--screen-bg) 70%, transparent); }
+.kpChatWho { flex: 1 1 auto; display: flex; flex-direction: column; }
+.kpChatWho b { font-size: 11px; }
+.kpChatWho i { font-style: normal; font-size: 7.5px; opacity: 0.6; }
+.kpChatCall { appearance: none; border: 1px solid var(--accent); background: transparent; color: var(--screen-ink); border-radius: 50%; width: 28px; height: 28px; font-size: 12px; cursor: pointer; }
+.kpBubbles { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; max-height: 46vh; overflow-y: auto; }
+.kpBubble { max-width: 84%; padding: 6px 8px; border-radius: 9px; font-size: 8.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 1px; }
+.kpBubble.in { align-self: flex-start; background: var(--k-tile); border: 1px solid var(--k-status-line); border-bottom-left-radius: 2px; }
+.kpBubble.out { align-self: flex-end; background: var(--accent); color: var(--screen-bg); border-bottom-right-radius: 2px; }
+.kpBubble b { font-size: 7px; opacity: 0.7; }
+.kpBubble i { font-style: normal; font-size: 6.5px; opacity: 0.55; align-self: flex-end; }
+.kpChatActions { display: flex; gap: 5px; padding: 4px 10px 10px; }
+.kpComposer { margin: 4px 10px 10px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--screen-bg) 75%, transparent); }
+.kpComposerText { min-height: 30px; padding: 6px 8px; font-size: 9px; line-height: 1.4; word-break: break-word; }
+.kpComposerBar { display: flex; align-items: center; gap: 5px; justify-content: flex-end; padding: 4px 6px; border-top: 1px solid var(--k-status-line); font-size: 6.5px; opacity: 0.85; }
+.kpComposerBar span { margin-right: auto; opacity: 0.6; }
+.kpCaret { display: inline-block; width: 1px; height: 1.05em; background: var(--screen-ink); vertical-align: text-bottom; animation: kpBlink 1s steps(1) infinite; }
+@keyframes kpBlink { 50% { opacity: 0; } }
+
+/* ---------- Contacts / profiles ---------- */
+.kpContactHero { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 10px 4px; }
+.kpContactHero .kpAv { width: 58px; height: 58px; font-size: 20px; }
+.kpContactName { font-size: 14px; font-weight: 700; margin-top: 3px; }
+.kpContactNum { font-size: 9px; opacity: 0.7; letter-spacing: 0.06em; }
+.kpProfileList { padding: 4px 0; }
+.kpProfile { padding: 9px 10px; }
+.kpProfile.on { background: var(--k-hl); }
+.kpProfileIcon { width: 26px; text-align: center; font-size: 17px; color: var(--accent); }
+.kpProfileText { flex: 1 1 auto; display: flex; flex-direction: column; }
+.kpProfileText b { font-size: 10px; }
+.kpProfileText i { font-style: normal; font-size: 7.5px; opacity: 0.62; }
+.kpProfileMark { color: var(--accent); font-weight: 700; }
+
+/* ---------- Settings ---------- */
+.kpScrollArea { max-height: 100%; }
+.kpThemeRow { display: flex; gap: 4px; padding: 2px 10px 4px; }
+.kpTheme {
+  appearance: none;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--screen-ink);
+  font-family: inherit;
+  font-size: 6.5px;
+  cursor: pointer;
+}
+.kpTheme i { width: 20px; height: 12px; border-radius: 3px; border: 1px solid var(--k-status-line); }
+.kpTheme-nokia i { background: linear-gradient(90deg, #b8d9a8, #3f6b43); }
+.kpTheme-amber i { background: linear-gradient(90deg, #ffcf8a, #7a4212); }
+.kpTheme-ice i { background: linear-gradient(90deg, #b8ebff, #12506b); }
+.kpTheme-paper i { background: linear-gradient(90deg, #f4ecd8, #9a8760); }
+.kpTheme-night i { background: linear-gradient(90deg, #6bff9c, #062012); }
+.kpTheme.on { border-color: var(--accent); background: var(--k-hl); font-weight: 700; }
+.kpWallRow { display: flex; gap: 4px; padding: 2px 10px 6px; }
+.kpWall {
+  appearance: none;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 1px solid var(--k-status-line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--screen-ink);
+  font-family: inherit;
+  font-size: 6px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.kpWall img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.kpWall span { padding: 1px 0 2px; text-align: center; white-space: nowrap; overflow: hidden; }
+.kpWall.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+/* ---------- Calculator ---------- */
+.kpCalcDisplay { margin: 4px 10px 6px; padding: 8px 10px; border: 1px solid var(--k-status-line); border-radius: 8px; background: color-mix(in srgb, var(--screen-bg-2) 70%, transparent); text-align: right; }
+.kpCalcExpr { font-size: 17px; font-weight: 700; min-height: 1.2em; word-break: break-all; font-variant-numeric: tabular-nums; }
+.kpCalcResult { font-size: 9px; opacity: 0.65; min-height: 1.2em; }
+.kpCalcPad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 10px 10px; }
+.kpCalcKey {
+  appearance: none;
+  border: 1px solid var(--k-status-line);
+  border-radius: 7px;
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 7px 0;
+  cursor: pointer;
+}
+.kpCalcKey:active { filter: brightness(1.2); }
+.kpCalcKey.eq { background: var(--accent); color: var(--screen-bg); border-color: var(--accent); font-weight: 700; }
+
+/* ---------- Calendar ---------- */
+.kpCalBar { display: flex; align-items: center; justify-content: space-between; padding: 2px 10px 6px; font-size: 10px; }
+.kpCalBar .kpCtrl { width: 26px; height: 24px; font-size: 11px; }
+.kpCalGrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 0 10px; }
+.kpCalHead { font-size: 6.5px; opacity: 0.55; text-align: center; padding-bottom: 3px; }
+.kpCalDay { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 8px; border-radius: 4px; }
+.kpCalDay.today { background: var(--accent); color: var(--screen-bg); font-weight: 700; }
+.kpCalDay.empty { visibility: hidden; }
+
+/* ---------- Alarm ---------- */
+.kpAlarmFace { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 10px 2px; }
+.kpAlarmTime { font-size: 34px; font-weight: 700; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+.kpAlarmFace .kpToggleRow { width: 100%; border-top: 1px solid var(--k-status-line); margin-top: 4px; }
+
+/* ---------- Ringtones ---------- */
+.kpRing { padding: 8px 10px; }
+.kpRing.on { background: var(--k-hl); }
+.kpRingIcon { width: 22px; text-align: center; font-size: 13px; color: var(--accent); }
+.kpRingPlay { font-size: 10px; opacity: 0.5; }
+
+/* ---------- Secret codes ---------- */
+.kpCodeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 10px; }
+.kpCode {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 8px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 7px;
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  font-family: ui-monospace, monospace;
+  text-align: left;
+  cursor: pointer;
+}
+.kpCode b { font-size: 11px; color: var(--accent); }
+.kpCode span { font-size: 6.8px; opacity: 0.65; }
+
+/* ---------- Cards (tailnet / about) ---------- */
+.kpCard { margin: 4px 10px; padding: 9px; border: 1px solid var(--k-status-line); border-radius: 8px; background: var(--k-tile); color: var(--k-tile-ink); }
+.kpKv { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--k-status-line); margin-top: 4px; padding-top: 3px; font-size: 7.5px; }
+.kpKv b { font-weight: 700; max-width: 62%; text-align: right; word-break: break-all; }
+.kpCard .kpBtnRow { padding: 6px 0 0; }
+.kpAbout { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 10px; text-align: center; }
+.kpAboutLogo { width: 84px; height: 84px; border-radius: 14px; }
+
+/* ---------- Dialer ---------- */
+.kpDialDisplay {
+  margin: 4px 10px;
+  padding: 7px 10px;
+  min-height: 36px;
+  border: 1px solid var(--k-status-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--screen-bg-2) 65%, transparent);
+  font-size: 17px;
+  letter-spacing: 0.08em;
+  word-break: break-all;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kpDialerHint { font-style: normal; font-size: 8px; opacity: 0.45; letter-spacing: 0; }
+.kpDialPad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 10px; }
+.kpDialKey {
+  appearance: none;
+  border: 1px solid var(--k-status-line);
+  border-radius: 8px;
+  background: var(--k-tile);
+  color: var(--k-tile-ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.kpDialKey:active { filter: brightness(1.25); }
+.kpDialActions { display: flex; gap: 5px; padding: 6px 10px 2px; }
+.kpDialActions .kpBtn { flex: 1 1 0; }
+.kpBtn.dial { flex: 1.6 1 0; }
+
+/* ---------- Call log ---------- */
+.kpCallIcon { width: 20px; text-align: center; font-size: 13px; color: var(--accent); }
+.kpCallIcon.missed { color: #d05a44; }
+
+/* ---------- High contrast ---------- */
+body.high-contrast[data-app-mode="kadunda"] .content.kPanel,
+body.high-contrast[data-app-mode="kadunda"] .kLauncher { background: #000; }
+body.high-contrast[data-app-mode="kadunda"] .kpRow,
+body.high-contrast[data-app-mode="kadunda"] .kpMsgRow,
+body.high-contrast[data-app-mode="kadunda"] .kpTool,
+body.high-contrast[data-app-mode="kadunda"] .kpActionCard,
+body.high-contrast[data-app-mode="kadunda"] .kpTheme,
+body.high-contrast[data-app-mode="kadunda"] .kpWall,
+body.high-contrast[data-app-mode="kadunda"] .kpPill { border-color: #0f0; color: #0f0; }
+body.high-contrast[data-app-mode="kadunda"] .kpSwitch { border-color: #0f0; background: #000; }
+
+/* ---------- Compact screens ---------- */
+@media (max-height: 800px) {
+  .kHomePage .kHomeClock { font-size: 30px; }
+  .kHomeNowArt { width: 22px; height: 22px; }
+  .kHomeNow { padding: 3px 5px; }
+  .kQuickBtn { padding: 3px 5px; }
+  .kHomeDate { font-size: 7px; }
+  .kDockBtn { font-size: 6.5px; padding: 3px 0 2px; }
+  .kLauncher .kTile .kIcon { font-size: 15px; }
+  .kpHead { padding: 6px 9px 4px; }
+  .kpTitle { font-size: 13px; }
+  .kpPosterGrid { gap: 5px; }
+  .kpToolGrid { gap: 4px; }
+  .kpGameCard { padding: 6px 8px; }
+  .kpGameArt { font-size: 22px; }
+  .kpBubbles { max-height: 38vh; }
+  .kpDialKey { padding: 5px 0; font-size: 13px; }
+  .kpCalcKey { padding: 6px 0; }
+  .kpAlarmTime { font-size: 28px; }
+  .navPad .btn.appskey { width: 27px; }
+}
+
+/* ---------- Very short screens (folded / landscape hints) ---------- */
+@media (max-height: 640px) {
+  .kHomePage .kHomeClock { font-size: 24px; }
+  .kHomeCarrier { display: none; }
+  .kHomeNowArt { width: 18px; height: 18px; }
+  .kHomeNowText i { display: none; }
+  .kHomePage { gap: 3px; padding: 4px 6px 3px; }
+  .kLauncher .kTile .kIcon { font-size: 13px; }
+  .kBootLogo { width: 56px; height: 56px; }
+  .kBootName { font-size: 16px; }
+  .kLockTime { font-size: 28px; }
+  .kSaver .kSaverTime { font-size: 30px; }
+  .navPad .btn.appskey { width: 24px; }
+}
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 340px) {
+  .kHomePage { padding: 4px 5px 3px; }
+  .kLauncher { padding: 4px 5px 3px; }
+  .kGrid { gap: 3px; }
+  .kTile .kName { font-size: 7px; }
+  .kHomeHello { font-size: 8px; }
+  .kQuickBtn { padding: 3px 4px; }
+  .kpHead { padding: 5px 7px 3px; }
+  .kpPosterGrid { gap: 4px; }
+}

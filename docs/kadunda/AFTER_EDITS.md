@@ -1,0 +1,274 @@
+# KADUNDA retro layer — after edits
+
+This document records what was actually built on top of the existing KADUNDA
+mode. The baseline audit is in `BEFORE_EDITS.md`; the reference list is
+`KADUNDA_100_ATTRIBUTES.md` at the repository root.
+
+The work landed in two passes:
+
+1. **Retro shell** — status bar, ticker, launcher, screensaver, themes,
+   wallpapers, games and tools.
+2. **Phone feel** — a real boot → PIN lock → home flow, original image
+   wallpapers and posters, and a rich per-app interface layer instead of
+   numbered USSD menus everywhere.
+
+---
+
+## 1. What changed, in one paragraph
+
+The KADUNDA page is still the same engine-driven prototype (`src/kadunda.html`
+loading `assets/main.js`, `assets/kadunda_flow.js` and
+`assets/kadunda_panels.js`). The engine still owns text entry, the input buffer,
+keypad, back behaviour and breadcrumbs. Around and above it, KADUNDA now behaves
+like a phone: it boots with its own logo, progress bar and sound motif, asks for
+a four-digit PIN, then lands on a greeting/clock **Home Page** with a featured
+photo and quick actions. The 3×3 app grid and dock are one deliberate tap (or
+OK on **Apps**) further in. Each app opens a purpose-built panel — lists, poster grids, switches, a
+calculator pad, a month calendar, chat bubbles, a dialer — rather than a numbered
+menu. The M-PESA pages and their payment flows were not touched.
+
+## 2. Files
+
+| File | Change |
+| --- | --- |
+| `src/assets/kadunda.css` | Retro shell: themes, status bar, ticker, launcher, stage overlays, screensaver, torch, high-contrast and compact layouts. |
+| `src/assets/kadunda_panels.css` | New. Boot, lock, home widgets, dock, rich panels, chat, poster grid, calculator, calendar, dialer and image wallpaper backgrounds. |
+| `src/assets/kadunda_flow.js` | Core retro state and engine hooks; UI defaults (`pin`, `build`), image wallpaper names, demo movie posters, panel key/click hooks, launcher reset on home. |
+| `src/assets/kadunda_panels.js` | New. Boot sequence, PIN lock, redesigned home, every rich app panel, dialer/call log, power off, PIN change and test hooks. |
+| `src/assets/img/` | New. Nine original assets: four JPEG wallpapers, three JPEG posters, a PNG logo and a PNG cassette (~300 KB total). JPEG/PNG are used for the widest browser support. |
+| `tools/gen_kadunda_art.py` | New. Reproducible Pillow generator for the wallpapers, posters and logo. Images are original, so there are no third-party credits. |
+| `src/kadunda.html` | Links the panel stylesheet and script; strict CSP unchanged. |
+| `tests/kadunda.test.js` | Now loads all three scripts, walks boot → wrong PIN → unlock → Home Page → Apps, and covers every panel, the dialer and the image assets. 113 assertions. |
+| `tests/security.test.js` | Tamper fixture corrected so the contact-name render check exercises the field the recent-contacts screen displays; all 33 checks pass. |
+| `~/.shortcuts/kadunda` (outside repo) | Termux:Widget starter that brings up the local server and Tailscale Funnel in the background; `status`/`stop`/`log` subcommands. |
+| `tests/package.json` | `npm test` still runs all four suites; `test:kadunda` remains available. |
+| `KADUNDA_100_ATTRIBUTES.md` | The 100-attribute reference list, with notes on what a browser can and cannot reproduce. |
+| `docs/kadunda/*` | Before/after notes, test plan and user manual. |
+| `KADUNDA_INTEGRATION.md`, `README.md` | Updated for the phone-feel milestone. |
+
+No changes to `src/index.html`, `src/enhanced_index.html`, `assets/mpesa_flow.js`
+or `assets/enhanced_flow.js` in this pass. `main.js` and `style.css` keep the
+mode-aware changes made when KADUNDA was first integrated.
+
+## 3. Rendering surfaces
+
+1. **Engine screens** — normal `render()` calls. Used for text-entry forms:
+   compose, names, PIN change, pairing codes, and the old fallback menus.
+2. **Home Page** (`#kHomePage`) — the post-unlock landing state inside `.content`:
+   greeting, large clock, featured movie/track photo, quick actions and navigation
+   (Apps, Theme, Settings, Lock).
+3. **Launcher overlay** (`#kLauncher`) — the app grid, reached from Home Page via
+   **Apps** / OK / ☰, with a clock widget, unread/battery chips, a 3×3 app grid and
+   a four-button dock.
+4. **Panel layer** (`.content.kPanel`) — rich HTML rendered after an empty
+   engine `render()`. The engine still owns the breadcrumb and nav stack; the
+   panel layer owns its own `K.panels` stack and key/click handlers.
+5. **Stage overlay** (`#kStage`, `#kTorch`) — real-time apps such as Snake,
+   stopwatch and calls.
+6. **Modal overlays** (`#kBoot`, `#kLock`, `#kSaver`, `#kPower`) — full-display
+   states that sit above everything and take the keyboard first.
+
+This keeps the engine contract intact while allowing the phone to look and behave
+like a device rather than a menu tree.
+
+## 4. Boot, lock and power
+
+- **Boot** — theme-aware boot screen with the generated logo, `OS 1.1-retro`,
+  a pulsing glow, a sweeping scanline, a ~5 s progress bar, eight rotating log
+  lines and a short ascending power-on tone (silent when key beeps are off).
+  Any key or tap skips it.
+- **Lock** — PIN screen over the current wallpaper, with a large clock, date,
+  four PIN dots, a wrong-PIN shake and a hint after three failures. The dots and
+  accent follow the active theme. The demo PIN is `1234`. Digits type, OK/`#`
+  submits, backspace/`*` deletes.
+- **Home Page** — unlock lands on a distinct greeting page (avatar, Habari
+  greeting, large clock, featured poster/photo, four quick actions and an Apps /
+  Theme / Settings / Lock navigation row). **Apps**, OK or ☰ opens the app grid.
+- **Home from anywhere** — Home / ☰ / red back returns to the Home Page; the app
+  grid also carries a visible **‹ Home** button in its footer. The grid is always
+  the deliberate next step.
+- **Lock/restart/power off** — all three live in Settings. Power off shows a
+  dimmed screen and OK powers the phone back on; restart replays the boot
+  sequence.
+- **PIN change** — Settings → Change PIN uses the engine's text form and stores
+  the new four-digit value defensively.
+
+## 5. Rich app panels
+
+| App | Interface |
+| --- | --- |
+| Music | Now-playing hero with cassette art and equaliser, tabs (Library / Playlists / Recent), transport controls, track rows. |
+| Movies | Two-column poster grid using the generated poster art, watchlist badges, detail view with star rating, watch toggle, random pick. |
+| Files | Four action cards (send/receive/history/inbox), transfer history and the explicit transport-boundary note. |
+| Games | Illustrated game cards, dedicated high-score panel, Snake stage unchanged. |
+| Tools | Tool grid; calculator with an on-screen keypad; month calendar with today highlighted and month paging; alarm face and switch; ringtone list. |
+| Messages | Inbox rows with avatars, previews and unread dots; chat view with bubbles, reply composer, send/call/delete. |
+| Contacts | Sorted contact rows, contact hero with call/message actions, call log. |
+| Profiles | Four sound profiles with check marks and descriptions. |
+| Settings | Visual theme swatches, image wallpaper thumbnails, switches, PIN/lock/restart/power rows, info links. |
+| Secret codes | Tappable code grid; codes still answer through the engine. |
+| Tailnet | Card with URL, host, mode, build and online state; **Show URL** toast. |
+| About | Logo, OS, IMEI, battery and local-first disclaimer. |
+| Dialer | Full 3×4 keypad, display, call/clear/delete, call log and contacts shortcuts. |
+
+Panels support cardinal navigation (`↑`/`↓` highlight, OK activates), direct
+taps, `*` back and `End` home. The hint line is overridden per panel.
+
+## 6. Images and wallpapers
+
+Wallpapers are image-backed and default to **Sunset**:
+
+| Name | Asset | Look |
+| --- | --- | --- |
+| Sunset | `wall-sunset.jpg` | Warm horizon with a low sun |
+| City | `wall-city.jpg` | Night skyline with lit windows |
+| LCD | `wall-lcd.jpg` | Circuit traces and segmented display |
+| Paper | `wall-paper.jpg` | Grainy cream paper |
+
+The bright graph-paper **Grid** wallpaper is retired. Unknown or retired
+wallpaper names (`grid`, `plain`, `stars`, `waves`) migrate to `sunset` on load.
+Wallpapers, posters, the Home Page featured image, the boot logo and the cassette
+art are all local JPEG/PNG files; nothing is fetched from the network. The Home
+Page and launcher use a light scrim so the photo backdrop stays visible.
+
+Themes are global: the five built-in themes (Nokia green, Amber, Ice, Paper and
+Night) drive the shell, keypad, status bar, boot screen, lock screen, Home Page,
+app grid, panels, stages, screensaver and power-off state through CSS variables.
+`tools/gen_kadunda_art.py` regenerates all assets with Pillow if they ever need
+to change.
+
+## 7. State and persistence
+
+| Key | Contents |
+| --- | --- |
+| `kadunda_v1` | Profile name, playlists, favourites, recent, movie bucket, transfers, inbox, recommendations, messages, sent, contacts, calls. |
+| `kadunda_ui_v1` | Theme, wallpaper, screensaver delay, beeps, vibration, status bar, ringtone, profile, high scores, alarm, battery, IMEI, build label, PIN. |
+
+Both are versioned and defensive: unknown or malformed shapes fall back to
+seeded defaults. A state blob with an unknown wallpaper is migrated to `sunset`;
+a missing PIN becomes `1234`. Nothing leaves the device; `connect-src 'none'`
+still holds.
+
+## 8. Safety and compatibility
+
+- No `eval`, no network calls, no remote assets, no inline styles or scripts —
+  the existing strict CSP is unchanged.
+- All user-entered text that reaches `innerHTML` is escaped with `kHtmlEsc`.
+- The Clipboard API is deliberately not used; the tailnet card shows the URL in
+  a toast instead of requesting a permission the demo does not need.
+- Canvas access is wrapped in `try/catch` so environments without 2D canvas
+  (such as jsdom) degrade instead of throwing.
+- M-PESA payment shortcuts stay gated to the enhanced M-PESA mode. KADUNDA
+  keeps its own `*1`/`*2`/`*3` shortcuts.
+- Timers and audio nodes are stopped when a stage closes, so leaving Snake or
+  the stopwatch does not keep a loop running.
+
+## 9. Test results (current)
+
+Ran from `tests/`:
+
+```bash
+node interaction.test.js   # 48 passed, 0 failed
+node security.test.js      # 33 passed, 0 failed
+node smoke.test.js         # 19 branches, crash=false
+node kadunda.test.js       # 113 passed, 0 failed
+```
+
+The KADUNDA suite now checks the boot overlay and skip key, wrong-PIN shake and
+retry state, unlock, the Home Page → Apps transition, the clock/dock, the retired
+Grid wallpaper, image wallpaper selection, every rich panel,
+chat reply storage, the calculator pad, the dialer and call log, and the presence
+of all nine image assets.
+
+The two former security failures are fixed in this pass:
+`favourite amounts are integers only` (the loader now keeps integers only,
+matching the check) and `tampered contact name is escaped on render` (the
+tamper fixture now puts the payload in the recent-contacts name the screen
+actually renders; `decorateMenu` escapes it, so it shows as inert text).
+
+## 9a. Latest adjustments (middle Apps key, photos, boot, sizing)
+
+- **Middle Apps key.** A rounded-square `▦` button (`#kAppsKey`,
+  `data-key="apps"`) now sits in the centre of the nav pad between Left and
+  Right, under Up/Down. It toggles the app grid: from the Home Page or a panel
+  it opens the launcher; with the launcher already open it returns Home. The
+  keyboard `ContextMenu`/`AppMenu` key does the same. Handling lives in
+  `kAppsToggle()` (`kadunda_panels.js`) because the capture-phase panel router
+  runs before the button's own listener.
+- **Real photos everywhere.** The boot logo shows the currently selected
+  wallpaper photo; the screensaver fills its background with the selected
+  wallpaper (`wall-sunset|city|lcd|paper`, via `.kSaverBg.wall-*` classes so
+  the strict CSP needs no inline styles); Home Page, app grid and lock keep
+  their photo wallpapers.
+- **Boot animation.** The power-on show now runs ~6.2 s: the progress bar uses
+  four easing stops over 6000 ms, the 14-line log cycles a longer sequence,
+  two extra ascending tones join the motif, the logo pulse deepened and a
+  second glow animation was added, and the scan sweep slowed to 3000 ms.
+  Any key still skips straight to the lock screen.
+- **UI sizing.** Compact tiers were audited for short and narrow screens:
+  `@media (max-height: 800px)` trims paddings and shrinks the middle key to
+  27 px; a new `(max-height: 640px)` tier hides secondary Home Page text and
+  shrinks the boot logo/clock; a new `(max-width: 340px)` tier tightens
+  Home Page, launcher and panel paddings/gaps. A dead duplicate `.kHomeClock`
+  rule in the short-screen tier was removed.
+
+## 9b. Layers, standby minimalism, KDN plate, tailnet honesty
+
+- **Three distinct layers.** The screen now reads as hardware → OS chrome →
+  content: the bezel is recessed with a deep inset shadow, the lit screen
+  carries a hairline accent ring, the header/footer bands are solid themed
+  strips (`.kHead` at z-index 6 over `.kFoot`), and `.content` is a bordered
+  well with its own inset shadow. A fixed stacking scale (content 3–5,
+  bands 6, saver 9, torch 10, lock 30, boot 40, power 45) is documented at
+  the top of `kadunda.css`.
+- **Persistent header/footer.** Status bar + ticker (`.kHead`) and input
+  echo + soft keys (`.kFoot`) are wrapped bands that frame every content
+  screen; boot/lock/power remain full-screen OS takeovers above them.
+- **Minimal standby.** The pre-app Home Page no longer shows the feature
+  card, quick-action grid or Theme/Settings/Lock row. It is: greeting +
+  date + unread chip, big clock, one slim now/tonight strip with poster
+  thumb, a four-action dock (Apps / Messages / Dial / Lock), and the
+  selected-action label.
+- **KDN plate; helper strip removed.** The `#keyHints` navigation-helper
+  strip is gone from `kadunda.html`; in its place the phone body carries an
+  engraved **KDN** brand plate (short for KADUNDA). The page `<title>`
+  matches. `*0` help remains the in-phone reference.
+- **Tailnet.** Mode detection now distinguishes loopback / LAN / Funnel /
+  opened-as-file, the ticker carries the mode, and the Tailnet test card
+  prints mode-specific next steps. Still honest: no sync, no probing —
+  see `docs/kadunda/STATUS.md` for the full honest-state record.
+
+## 10. Known limitations
+
+- The boot animation, battery, signal strength and carrier are simulated. Mobile
+  browsers may mute the boot tone until the first tap because of autoplay policy.
+- `navigator.getBattery()` is unavailable in some browsers; the status bar then
+  keeps the simulated value.
+- Calls, SMS and file transport are staged for a later Node/Termux service;
+  nothing leaves the browser.
+- The tailnet card reports the URL and mode from `location`, but live
+  multi-device testing still has to be done by a person (see `TEST_PLAN.md`).
+- Snake is keyboard/launcher driven; there are no touch swipes on the canvas.
+- No service worker and no offline cache: the page needs the local server.
+
+## 11. How to run
+
+```bash
+cd /storage/emulated/0/FOURTH-YEAR/ussd-flow-mock
+./start.sh                     # http://127.0.0.1:8080
+# or
+python3 -m http.server 8080
+```
+
+Then open `http://127.0.0.1:8080/kadunda.html`. Enter PIN `1234`. For the public
+path use `funnel.sh` (see `DEPLOYMENT_TAILSCALE_FUNNEL.md`).
+
+On this phone, the Termux:Widget shortcut `~/.shortcuts/kadunda` does all of it
+in the background (server + Funnel, idempotent, with a toast on completion):
+
+```bash
+~/.shortcuts/kadunda          # start server + funnel in the background
+~/.shortcuts/kadunda status   # show server/funnel state
+~/.shortcuts/kadunda stop     # stop both
+~/.shortcuts/kadunda log      # tail ~/.kadunda-start.log
+```

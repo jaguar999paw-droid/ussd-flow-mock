@@ -1,0 +1,371 @@
+/**
+ * KADUNDA retro-layer tests.
+ * Loads the real kadunda.html and scripts through jsdom, like the main suite.
+ */
+const fs = require('fs');
+const path = require('path');
+const { JSDOM } = require('jsdom');
+
+const SRC = path.resolve(__dirname, '../src');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let pass = 0;
+let fail = 0;
+function check(name, cond, extra) {
+  if (cond) { pass++; console.log('  PASS ' + name); }
+  else { fail++; console.log('  FAIL ' + name + (extra ? '  ->  ' + extra : '')); }
+}
+
+function makeDom() {
+  let html = fs.readFileSync(path.join(SRC, 'kadunda.html'), 'utf8');
+  html = html.replace(/<script src="[^"]*"><\/script>/g, '');
+  const dom = new JSDOM(html, {
+    url: 'http://localhost:8080/kadunda.html',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  window.APP_MODE = 'kadunda';
+  // jsdom ships no 2D canvas; a stub keeps the Snake stage from logging
+  // "Not implemented" while still exercising open/close/keys.
+  window.HTMLCanvasElement.prototype.getContext = () => null;
+  // Browser scripts share one global lexical scope; separate window.eval()
+  // calls do not, so concatenate them for the test harness.
+  window.eval(['main.js', 'kadunda_flow.js', 'kadunda_panels.js']
+    .map((s) => fs.readFileSync(path.join(SRC, 'assets', s), 'utf8'))
+    .join('\n;\n'));
+  window.document.dispatchEvent(new window.Event('DOMContentLoaded', { bubbles: true }));
+  return dom;
+}
+
+function content(dom) {
+  return dom.window.document.querySelector('.content').textContent.replace(/\s+/g, ' ').trim();
+}
+function press(dom, key) {
+  dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true }));
+}
+function click(dom, sel) {
+  const el = dom.window.document.querySelector(sel);
+  if (!el) throw new Error('Missing ' + sel);
+  el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+}
+function key(dom, k) {
+  click(dom, `.numPad .btn[data-key="${k}"]`);
+}
+function send(dom) {
+  click(dom, '.actionsPad [data-action="send"]');
+}
+function dots(dom) {
+  return dom.window.document.querySelectorAll('#kLockDots i.on').length;
+}
+function typePin(dom, pin) {
+  for (const d of String(pin)) press(dom, d);
+}
+
+(async () => {
+  console.log('\n=== KADUNDA: power-on and lock screen ===');
+  let dom = makeDom();
+  await sleep(80);
+  check('boot overlay appears', !!dom.window.document.getElementById('kBoot'));
+  check('boot shows the KADUNDA wordmark', /KADUNDA/.test(dom.window.document.getElementById('kBoot').textContent));
+  check('boot logo image is wired', !!dom.window.document.querySelector('#kBoot img.kBootLogo'));
+  check('boot uses a real wallpaper photo', /wall-sunset/.test(dom.window.document.querySelector('#kBoot img.kBootLogo').getAttribute('src')));
+  check('phone starts in boot state', dom.window.__kadundaPanels.isBooting() === true);
+
+  press(dom, 'Enter');
+  await sleep(300);
+  check('OK skips the boot animation', !dom.window.document.getElementById('kBoot'));
+  check('boot hands over to the lock screen', !!dom.window.document.getElementById('kLock'));
+  check('lock screen blocks the launcher', dom.window.__kadundaPanels.isLocked() === true);
+  check('lock screen shows a clock', /\d{2}:\d{2}/.test(dom.window.document.getElementById('kLockTime').textContent));
+
+  typePin(dom, '12');
+  await sleep(10);
+  check('PIN dots fill as digits are typed', dots(dom) === 2, String(dots(dom)));
+  typePin(dom, '99');
+  await sleep(20);
+  check('wrong PIN keeps the phone locked', dom.window.__kadundaPanels.isLocked() === true);
+  check('wrong PIN shows a retry message', /Wrong PIN/.test(dom.window.document.getElementById('kLockMsg').textContent));
+  check('wrong PIN clears the dots', dots(dom) === 0, String(dots(dom)));
+
+  typePin(dom, '1234');
+  await sleep(300);
+  check('demo PIN unlocks the phone', dom.window.__kadundaPanels.isLocked() === false);
+  check('lock overlay is removed', !dom.window.document.getElementById('kLock'));
+  check('landing page appears after unlock', !!dom.window.document.getElementById('kHomePage'));
+  check('landing page greets the user', /Habari/.test(dom.window.document.getElementById('kHomePage').textContent));
+  check('app grid waits behind the landing page', !dom.window.document.getElementById('kLauncher'));
+  check('landing page is minimal before choosing an app', !dom.window.document.querySelector('#kHomePage .kHomeFeature') && !dom.window.document.querySelector('#kHomePage .kHomeNav'));
+  check('landing page shows four dock actions', dom.window.document.querySelectorAll('#kHomePage .kHomeDockRow .kQuickBtn').length === 4);
+  check('KDN brand plate is on the phone body', /KDN/.test((dom.window.document.querySelector('.kBrand') || {}).textContent || ''));
+  check('persistent header and footer bands wrap the screen', !!dom.window.document.querySelector('.kHead #kStatus') && !!dom.window.document.querySelector('.kFoot .actionsPad'));
+  check('navigation helper strip is removed', !dom.window.document.getElementById('keyHints'));
+
+  // Middle nav-pad button (rounded square between the arrows) toggles the grid.
+  check('middle Apps key is present', !!dom.window.document.querySelector('#kAppsKey.btn.appskey'));
+  click(dom, '#kAppsKey');
+  await sleep(20);
+  check('middle Apps key opens the launcher grid', !!dom.window.document.getElementById('kLauncher'));
+  click(dom, '#kAppsKey');
+  await sleep(20);
+  check('middle Apps key returns to the Home Page', !!dom.window.document.getElementById('kHomePage') && !dom.window.document.getElementById('kLauncher'));
+
+  console.log('\n=== KADUNDA: persistent shell ===');
+  click(dom, '[data-khome="apps"]');
+  await sleep(20);
+  check('Apps opens the launcher grid', !!dom.window.document.getElementById('kLauncher'));
+  check('launcher has nine apps', dom.window.document.querySelectorAll('.kTile').length === 9);
+  check('status bar is present', !!dom.window.document.getElementById('kStatus'));
+  check('status clock is painted', /\d{2}:\d{2}/.test(dom.window.document.getElementById('kClock').textContent));
+  check('home clock widget is painted', /\d{2}:\d{2}/.test(dom.window.document.getElementById('kHomeClock').textContent));
+  check('home dock is present', dom.window.document.querySelectorAll('.kDockBtn').length === 4);
+  check('theme defaults to nokia', dom.window.__kadunda().theme === 'nokia', dom.window.__kadunda().theme);
+  check('wallpaper defaults to sunset', dom.window.__kadunda().wall === 'sunset', dom.window.__kadunda().wall);
+
+  console.log('\n=== KADUNDA: cardinal navigation ===');
+  press(dom, 'ArrowRight');
+  await sleep(10);
+  check('ArrowRight moves selection', dom.window.__kadunda().launcherIndex === 1, String(dom.window.__kadunda().launcherIndex));
+  press(dom, 'ArrowDown');
+  await sleep(10);
+  check('ArrowDown moves selection by a row', dom.window.__kadunda().launcherIndex === 4, String(dom.window.__kadunda().launcherIndex));
+  press(dom, 'Enter');
+  await sleep(20);
+  check('OK opens the selected app', /Tools/.test(content(dom)), content(dom).slice(0, 80));
+  check('launcher is hidden after opening', !dom.window.document.getElementById('kLauncher'));
+  check('open panel uses the panel shell', !!dom.window.document.querySelector('.content.kPanel'));
+
+  // Home returns to the landing page, then Apps re-enters the grid.
+  dom.window.goHome();
+  await sleep(20);
+  check('home returns to the landing page', !!dom.window.document.getElementById('kHomePage'));
+  click(dom, '[data-khome="apps"]');
+  await sleep(20);
+  check('Apps reopens the launcher', !!dom.window.document.getElementById('kLauncher'));
+  press(dom, 'Escape');
+  await sleep(20);
+  check('red key returns to the Home Page', !!dom.window.document.getElementById('kHomePage') && !dom.window.document.getElementById('kLauncher'));
+  click(dom, '[data-khome="apps"]');
+  await sleep(20);
+  key(dom, '9');
+  await sleep(20);
+  check('numeric key opens the ninth app', /Settings/.test(content(dom)), content(dom).slice(0, 80));
+
+  console.log('\n=== KADUNDA: settings, themes and wallpapers ===');
+  check('settings offer five themes', dom.window.document.querySelectorAll('.kpTheme').length === 5);
+  check('settings offer four photo wallpapers', dom.window.document.querySelectorAll('.kpWall').length === 4);
+  check('the retired graph wallpaper is gone', !/data-pact="wl:grid"/.test(dom.window.document.querySelector('.content').innerHTML));
+  click(dom, '[data-pact="wl:city"]');
+  await sleep(20);
+  check('image wallpaper can be selected', dom.window.__kadunda().wall === 'city', dom.window.__kadunda().wall);
+  check('wallpaper is applied to the body', dom.window.document.body.getAttribute('data-kwall') === 'city');
+  click(dom, '[data-pact="wl:sunset"]');
+  await sleep(10);
+  dom.window.__kadundaTest.setTheme('amber');
+  await sleep(10);
+  check('theme can be changed', dom.window.__kadunda().theme === 'amber', dom.window.__kadunda().theme);
+  check('theme is applied to the body', dom.window.document.body.getAttribute('data-ktheme') === 'amber');
+  const stored = JSON.parse(dom.window.localStorage.getItem('kadunda_ui_v1'));
+  check('theme is persisted', stored && stored.theme === 'amber', JSON.stringify(stored));
+  dom.window.__kadundaTest.setProfile('silent');
+  await sleep(10);
+  check('silent profile disables beeps', dom.window.__kadunda().ui.beeps === false);
+  check('silent profile disables vibration', dom.window.__kadunda().ui.vibrate === false);
+
+  console.log('\n=== KADUNDA: screensaver ===');
+  dom.window.__kadundaTest.showSaver();
+  await sleep(20);
+  check('screensaver appears', !!dom.window.document.getElementById('kSaver'));
+  check('screensaver shows the wallpaper photo', !!dom.window.document.querySelector('#kSaver .kSaverBg.wall-sunset'));
+  press(dom, 'ArrowUp');
+  await sleep(20);
+  check('any key wakes the screensaver', !dom.window.document.getElementById('kSaver'));
+
+  console.log('\n=== KADUNDA: games ===');
+  dom.window.kPanelHome();
+  await sleep(10);
+  dom.window.kSnakeOpen();
+  await sleep(20);
+  check('snake stage opens', !!dom.window.document.getElementById('kStage'));
+  check('snake canvas exists', !!dom.window.document.getElementById('kSnake'));
+  check('snake state is live', dom.window.__kadunda().stage === 'snake', String(dom.window.__kadunda().stage));
+  press(dom, '2');
+  await sleep(180);
+  check('snake accepts cardinal key', dom.window.__kadunda().snake !== null);
+  dom.window.__kadundaTest.closeStage();
+  await sleep(10);
+  check('snake stage closes', !dom.window.document.getElementById('kStage'));
+
+  dom.window.kSnakeOpen();
+  await sleep(20);
+  click(dom, '.actionsPad [data-action="menu"]');
+  await sleep(20);
+  check('on-screen menu key closes a stage', !dom.window.document.getElementById('kStage') && dom.window.__kadunda().stage === null, String(dom.window.__kadunda().stage));
+
+  const value = dom.window.__kadundaTest.evalExpr('(250+50)/3');
+  check('calculator evaluates precedence', value === 100, String(value));
+  const value2 = dom.window.__kadundaTest.evalExpr('2+3*4');
+  check('calculator evaluates multiplication first', value2 === 14, String(value2));
+  let caught = false;
+  try { dom.window.__kadundaTest.evalExpr('2/0'); } catch (e) { caught = true; }
+  check('calculator rejects division by zero', caught);
+
+  dom.window.kStartGuess();
+  await sleep(20);
+  const target = dom.window.__kadunda().guess.target;
+  check('guess game starts with a target', target >= 1 && target <= 100, String(target));
+  for (const ch of String(target)) key(dom, ch);
+  send(dom);
+  await sleep(30);
+  check('guess accepts the correct number', /You got it/.test(content(dom)), content(dom).slice(0, 90));
+
+  console.log('\n=== KADUNDA: rich app panels ===');
+  dom.window.goHome();
+  await sleep(20);
+  dom.window.displayMusicCorner();
+  await sleep(20);
+  check('music panel exposes tabs', dom.window.document.querySelectorAll('.kpTab').length === 3);
+  check('music panel lists tracks', /Silence, please/.test(content(dom)), content(dom).slice(0, 100));
+  click(dom, '[data-pact="mtab:playlists"]');
+  await sleep(20);
+  check('music tabs switch views', /Playlists/.test(content(dom)), content(dom).slice(0, 80));
+  dom.window.kPanelHome();
+
+  dom.window.displayMovieBucket();
+  await sleep(20);
+  check('movies render poster cards', dom.window.document.querySelectorAll('.kpPosterCard').length === 3);
+  check('movies use real poster art', dom.window.document.querySelectorAll('.kpPoster img').length === 3);
+  click(dom, '[data-pact="mv:mov_static"]');
+  await sleep(20);
+  check('movie detail opens', !!dom.window.document.querySelector('.kpDetailPoster'));
+  check('movie detail shows a rating', dom.window.document.querySelectorAll('.kpStars .kpStar.on').length === 4);
+  dom.window.kPanelBack();
+  await sleep(10);
+  check('movie back returns to the list', dom.window.document.querySelectorAll('.kpPosterCard').length === 3);
+  dom.window.kPanelHome();
+
+  dom.window.displayFileExchange();
+  await sleep(20);
+  check('files panel offers four actions', dom.window.document.querySelectorAll('.kpActionCard').length === 4);
+  check('files panel states the transport boundary', /Deliberate transfers only/i.test(content(dom)));
+  dom.window.kPanelHome();
+
+  dom.window.displayGames();
+  await sleep(20);
+  check('games panel uses cards', dom.window.document.querySelectorAll('.kpGameCard').length === 2);
+  click(dom, '[data-pact="g:scores"]');
+  await sleep(20);
+  check('high scores open as a panel', /High scores/.test(content(dom)), content(dom).slice(0, 80));
+  dom.window.kPanelHome();
+
+  dom.window.displayCalculator();
+  await sleep(20);
+  ['7', '+', '8'].forEach((k) => press(dom, k));
+  press(dom, 'Enter');
+  await sleep(20);
+  check('calculator panel keypad evaluates', dom.window.document.getElementById('kCalcExpr').textContent === '15', dom.window.document.getElementById('kCalcExpr').textContent);
+  dom.window.kPanelHome();
+
+  dom.window.displayCalendar();
+  await sleep(20);
+  check('calendar draws the current month', dom.window.document.querySelectorAll('.kpCalDay').length >= 28);
+  check('calendar marks today', dom.window.document.querySelectorAll('.kpCalDay.today').length === 1);
+  dom.window.kPanelHome();
+
+  dom.window.displayAlarm();
+  await sleep(20);
+  check('alarm panel has a face and switch', !!dom.window.document.querySelector('.kpAlarmTime') && !!dom.window.document.querySelector('.kpToggleRow'));
+  dom.window.kPanelHome();
+
+  dom.window.displayRingtones();
+  await sleep(20);
+  check('ringtones panel lists four tones', dom.window.document.querySelectorAll('.kpRing').length === 4);
+  dom.window.kPanelHome();
+
+  console.log('\n=== KADUNDA: messages and chat ===');
+  const unreadBefore = dom.window.__kadunda().unread;
+  dom.window.displayMessages();
+  await sleep(20);
+  check('inbox renders', /Messages/.test(content(dom)), content(dom).slice(0, 80));
+  check('inbox rows are tappable', dom.window.document.querySelectorAll('.kpMsgRow').length >= 4);
+  click(dom, '[data-pact="msg:msg_mama"]');
+  await sleep(20);
+  check('chat opens with bubbles', dom.window.document.querySelectorAll('.kpBubble').length >= 1);
+  check('opening a message marks it read', dom.window.__kadunda().unread === unreadBefore - 1, `${unreadBefore} -> ${dom.window.__kadunda().unread}`);
+  click(dom, '[data-pact="chatreply"]');
+  await sleep(10);
+  ['H', 'i'].forEach((ch) => press(dom, ch));
+  press(dom, 'Enter');
+  await sleep(20);
+  const sent = JSON.parse(dom.window.localStorage.getItem('kadunda_v1')).sent || [];
+  check('chat reply is stored', sent.length === 1 && sent[0].body === 'Hi', JSON.stringify(sent[0] || null));
+  dom.window.kPanelHome();
+
+  dom.window.displayContacts();
+  await sleep(20);
+  check('contacts render', /Contacts/.test(content(dom)), content(dom).slice(0, 60));
+  check('contacts list is populated', dom.window.document.querySelectorAll('.kpRow').length >= 4);
+  check('seeded contacts are available', dom.window.__kadunda().unread >= 0);
+  dom.window.kPanelHome();
+
+  dom.window.displayProfiles();
+  await sleep(20);
+  check('profiles panel lists sound profiles', dom.window.document.querySelectorAll('.kpProfile').length >= 4);
+  dom.window.kPanelHome();
+
+  dom.window.displaySecretCodes();
+  await sleep(10);
+  check('secret codes render as a grid', dom.window.document.querySelectorAll('.kpCode').length === 4);
+  dom.window.__kadundaTest.handleSecret('*#3310#');
+  await sleep(10);
+  check('secret code responds', /Indestructible/.test(content(dom)), content(dom).slice(0, 80));
+
+  console.log('\n=== KADUNDA: dialer and call log ===');
+  dom.window.goHome();
+  await sleep(10);
+  dom.window.kDialerOpen();
+  await sleep(20);
+  check('dialer opens', /Dialer/.test(content(dom)));
+  check('dialer has a full keypad', dom.window.document.querySelectorAll('.kpDialKey').length === 12);
+  ['0', '7', '1', '2'].forEach((d) => press(dom, d));
+  check('dialer echoes digits', /0712/.test(dom.window.document.getElementById('kDialDisplay').textContent));
+  click(dom, '[data-pact="dcall"]');
+  await sleep(20);
+  check('dialer starts a demo call', dom.window.__kadunda().stage === 'call');
+  press(dom, 'Escape');
+  await sleep(20);
+  check('call can be ended', dom.window.__kadunda().stage === null);
+  const calls = JSON.parse(dom.window.localStorage.getItem('kadunda_v1')).calls || [];
+  check('call is written to the log', calls.length >= 1 && calls[0].number === '0712', JSON.stringify(calls[0] || null));
+  dom.window.kPanelHome();
+
+  console.log('\n=== KADUNDA: tailnet test card ===');
+  dom.window.displayTailnet();
+  await sleep(20);
+  check('tailnet card shows host', /localhost:8080/.test(content(dom)), content(dom).slice(0, 120));
+  check('tailnet card names the mode', /Local loopback/.test(content(dom)), content(dom).slice(0, 120));
+  check('tailnet card offers the live URL', /http:\/\/localhost:8080\/kadunda\.html/.test(content(dom)));
+  dom.window.kPanelHome();
+
+  console.log('\n=== KADUNDA: assets and page wiring ===');
+  const html = fs.readFileSync(path.join(SRC, 'kadunda.html'), 'utf8');
+  check('panel script is linked', /assets\/kadunda_panels\.js/.test(html));
+  check('panel stylesheet is linked', /assets\/kadunda_panels\.css/.test(html));
+  const imgs = ['wall-sunset', 'wall-city', 'wall-lcd', 'wall-paper', 'art-logo', 'art-cassette', 'poster-neon', 'poster-boda', 'poster-static'];
+  const sizes = imgs.map((n) => {
+    const p = path.join(SRC, 'assets/img', n + (n.startsWith('art-') ? '.png' : '.jpg'));
+    return fs.existsSync(p) ? fs.statSync(p).size : 0;
+  });
+  check('all nine local images exist', sizes.every((n) => n > 1000), JSON.stringify(sizes));
+  check('home page shows a real image', !!dom.window.document.querySelector('#kHomePage img'));
+  check('middle Apps key is wired in the page', /id="kAppsKey"[^>]*data-key="apps"/.test(html));
+  const panelsCss = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_panels.css'), 'utf8');
+  const flowCss = fs.readFileSync(path.join(SRC, 'assets', 'kadunda.css'), 'utf8');
+  check('boot progress runs the longer animation', /kBootLoad 6000ms/.test(panelsCss));
+  check('screen layers are styled as distinct bands', /\.kHead \{/.test(flowCss) && /\.kFoot \{/.test(flowCss) && /\.kBrand \{/.test(flowCss));
+  check('screensaver photos are styled per wallpaper', /\.kSaverBg\.wall-sunset/.test(flowCss) && /\.kSaverBg\.wall-city/.test(flowCss));
+  check('very-short and narrow sizing tiers exist', /@media \(max-height: 640px\)/.test(panelsCss) && /@media \(max-width: 340px\)/.test(panelsCss));
+
+  console.log(`\n=== KADUNDA RESULT: ${pass} passed, ${fail} failed ===`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('KADUNDA TEST CRASH:', e); process.exit(2); });

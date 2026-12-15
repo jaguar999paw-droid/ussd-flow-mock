@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>Enhanced M-PESA — USSD Prototype</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/normalize.css@8.0.1/normalize.css">
   <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body data-app-mode="enhanced">
   <div class="phoneFrame app" data-status="options">
     <div class="displayFrame">
       <div class="display">
@@ -19,7 +20,6 @@
           <div class="act" data-action="back" title="Back one screen (Esc / *)">‹ Back</div>
           <div class="act" data-action="del" title="Delete one character (Backspace). Hold to delete all">⌫ Del</div>
           <div class="act" data-action="clear" title="Delete all (Delete key)">CLR</div>
-          <div class="act" data-action="copy" title="Copy this screen">⧉ Copy</div>
           <div class="act" data-action="send" title="Submit (Enter / #)">Send ▸</div>
           <div class="act" data-action="help" title="Contextual help (*0)">?</div>
           <div class="act" data-action="menu" title="Main menu (*9)">☰</div>
@@ -79,7 +79,6 @@
     </div>
   </div>
 
-  <script>window.APP_MODE = 'enhanced';</script>
   <script src="assets/main.js"></script>
   <script src="assets/enhanced_flow.js"></script>
 </body>

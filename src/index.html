@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>Standard M-PESA — USSD Flow Mock</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/normalize.css@8.0.1/normalize.css">
   <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body data-app-mode="baseline">
   <div class="phoneFrame app" data-status="options">
     <div class="displayFrame">
       <div class="display">
@@ -63,7 +64,6 @@
     </div>
   </div>
 
-  <script>window.APP_MODE = 'baseline';</script>
   <script src="assets/main.js"></script>
   <script src="assets/mpesa_flow.js"></script>
 </body>
