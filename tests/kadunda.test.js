@@ -69,7 +69,7 @@ function typePin(dom, pin) {
   check('boot overlay appears', !!dom.window.document.getElementById('kBoot'));
   check('boot shows the KADUNDA wordmark', /KADUNDA/.test(dom.window.document.getElementById('kBoot').textContent));
   check('boot logo image is wired', !!dom.window.document.querySelector('#kBoot img.kBootLogo'));
-  check('boot uses a real wallpaper photo', /wall-sunset/.test(dom.window.document.querySelector('#kBoot img.kBootLogo').getAttribute('src')));
+  check('boot logo uses the KDN brand mark', /art-logo/.test(dom.window.document.querySelector('#kBoot img.kBootLogo').getAttribute('src')));
   check('phone starts in boot state', dom.window.__kadundaPanels.isBooting() === true);
 
   press(dom, 'Enter');
@@ -392,6 +392,17 @@ function typePin(dom, pin) {
   check('boot progress runs the longer animation', /kBootLoad 6000ms/.test(panelsCss));
   check('screen layers are styled as distinct bands', /\.kHead \{/.test(flowCss) && /\.kFoot \{/.test(flowCss) && /\.kBrand \{/.test(flowCss));
   check('screensaver photos are styled per wallpaper', /\.kSaverBg\.wall-sunset/.test(flowCss) && /\.kSaverBg\.wall-city/.test(flowCss) && /\.kSaverBg\.wall-lakeside/.test(flowCss) && /\.kSaverBg\.wall-mono/.test(flowCss));
+
+  console.log('\n=== KADUNDA: UI polish (leds, brand, keypad, contrast) ===');
+  const bezel = dom.window.document.querySelector('.kTopBezel');
+  const displayFrame = dom.window.document.querySelector('.displayFrame');
+  check('status LEDs sit on the top bezel above the screen', !!bezel && !!bezel.querySelector('#kLedNotify') && bezel.querySelectorAll('.kLed').length === 3 && !!(bezel.compareDocumentPosition(displayFrame) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING));
+  check('LEDs were moved off the brand plate', !dom.window.document.querySelector('.kBrandRow .kLedCluster') && !dom.window.document.querySelector('.kBrandRow .kLed'));
+  check('KDN brand title is enlarged', /\.kBrand \{[^}]*font-size: 23px/.test(flowCss));
+  check('nav panel has nine keys in a 3x3 grid', dom.window.document.querySelectorAll('.navPad > .btn').length === 9 && /\.navPad \{[^}]*display: grid/.test(flowCss));
+  check('key glow is static with press-only animation', !/animation:\s*kKeyBreathe/.test(flowCss) && /\.kPressed[^}]*animation: kKeyTap/.test(flowCss));
+  check('Nokia default theme defines readable dark ink', /\[data-ktheme="nokia"\] \{[^}]*--screen-ink: #10240f/.test(flowCss) && /--k-option-bg: color-mix/.test(flowCss));
+  check('home text sits on contrast plates over the wallpaper', /\.kHomePage \.kHomeClock \{[^}]*background:/.test(panelsCss) && /\.kLock::before \{[^}]*background:/.test(panelsCss) && /\.kSaverBg::after \{[^}]*background:/.test(flowCss));
   check('very-short and narrow sizing tiers exist', /@media \(max-height: 640px\)/.test(panelsCss) && /@media \(max-width: 340px\)/.test(panelsCss));
   const flowJs = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_flow.js'), 'utf8');
   check('built-in chiptunes are synthesised in code', /K_TUNES = \{/.test(flowJs) && /function kPlayTune/.test(flowJs) && /function kStopTune/.test(flowJs));

@@ -15,6 +15,17 @@
 </head>
 <body data-app-mode="kadunda">
   <div class="phoneFrame app" data-status="options">
+    <!-- Top bezel: status LEDs sit above the screen (power = green,
+         network = blue, notifications = red), beside an earpiece slot. -->
+    <div class="kTopBezel">
+      <div class="kTopLeds" aria-hidden="true">
+        <span class="kLed kLed-green" title="Power"></span>
+        <span class="kLed kLed-blue" title="Network"></span>
+        <span class="kLed kLed-red" id="kLedNotify" title="Notifications"></span>
+      </div>
+      <span class="kEarpiece" aria-hidden="true"></span>
+      <span class="kTopGrip" aria-hidden="true"></span>
+    </div>
     <div class="displayFrame">
       <div class="display">
         <div class="kHead">
@@ -45,28 +56,23 @@
       </div>
     </div>
 
-    <!-- Brand plate on the phone body (KDN = short for KADUNDA). The old
-         navigation-helper strip (#keyHints) is intentionally gone. -->
-    <div class="kBrand" role="img" aria-label="KDN, short for Kadunda" title="KDN — Kadunda">KDN</div>
+    <!-- Brand plate on the phone body (KDN = short for KADUNDA). -->
+    <div class="kBrandRow">
+      <div class="kBrand" role="img" aria-label="KDN, short for Kadunda" title="KDN — Kadunda">KDN</div>
+    </div>
 
-    <div class="btnSet navPad">
-      <div class="keyboardCol">
-        <div class="btn confirm" data-key="ok">OK</div>
-        <div class="btn" data-key="call">call</div>
-      </div>
-      <div class="keyboardCol">
-        <div class="btn up" data-key="up">⌃</div>
-        <div class="kRowLR">
-          <div class="btn left" data-key="left" title="Left / page up">‹</div>
-          <div class="btn appskey" id="kAppsKey" data-key="apps" title="Apps — open the app grid" role="button" aria-label="Apps">▦</div>
-          <div class="btn right" data-key="right" title="Right / page down">›</div>
-        </div>
-        <div class="btn down" data-key="down">⌄</div>
-      </div>
-      <div class="keyboardCol">
-        <div class="btn cancel" data-key="back">‹</div>
-        <div class="btn" data-key="end">end</div>
-      </div>
+    <!-- Nine navigation keys, laid out as a 3×3 panel:
+         call / up / end · left / OK / right · back / down / apps. -->
+    <div class="btnSet navPad" role="group" aria-label="Navigation keys">
+      <div class="btn call" data-key="call" role="button">call</div>
+      <div class="btn up" data-key="up" role="button" aria-label="Up">⌃</div>
+      <div class="btn end" data-key="end" role="button">end</div>
+      <div class="btn left" data-key="left" role="button" title="Left / page up" aria-label="Left">‹</div>
+      <div class="btn confirm okBig" data-key="ok" role="button" aria-label="OK">OK</div>
+      <div class="btn right" data-key="right" role="button" title="Right / page down" aria-label="Right">›</div>
+      <div class="btn cancel" data-key="back" role="button" title="Back (Esc / *)">‹ back</div>
+      <div class="btn down" data-key="down" role="button" aria-label="Down">⌄</div>
+      <div class="btn appskey" id="kAppsKey" data-key="apps" role="button" title="Apps — open the app grid" aria-label="Apps">▦</div>
     </div>
 
     <div class="symbolPad" aria-label="Symbol keys">

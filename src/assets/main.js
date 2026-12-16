@@ -403,6 +403,9 @@ async function render(options = {}) {
   if (starTimer) { clearTimeout(starTimer); starTimer = null; }
 
   if ($content()) decorateMenu(content, dataset, status);
+  // Only the KADUNDA standby screen clears the content well; any engine
+  // render (menus, text-entry forms) restores the opaque surface.
+  if ($content() && $content().classList) $content().classList.remove('kWallClear');
   setStatus(status);
   updateEcho();
   renderHints();

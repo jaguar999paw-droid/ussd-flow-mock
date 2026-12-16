@@ -56,22 +56,30 @@ body[data-app-mode="kadunda"][data-kwall="mono"] .display {
 
 /* Home and panels sit on a light scrim so the photo wallpapers stay visible. */
 body[data-app-mode="kadunda"] .kLauncher {
-  background: color-mix(in srgb, var(--screen-bg) 48%, transparent);
+  background: color-mix(in srgb, var(--screen-bg) 62%, transparent);
   background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.16));
   padding: 4px 7px 5px;
   gap: 4px;
   backdrop-filter: blur(0.5px);
 }
-body[data-app-mode="kadunda"][data-ktheme="paper"] .kLauncher {
-  background: color-mix(in srgb, #f6edda 62%, transparent);
+body[data-app-mode="kadunda"][data-ktheme="paper"] .kLauncher,
+body[data-app-mode="kadunda"][data-ktheme="nokia"] .kLauncher {
+  background: color-mix(in srgb, var(--screen-bg) 88%, transparent);
   background-image: none;
 }
 
-/* ---------- Boot (theme-aware, ~5 s power-on show) ---------- */
+/* ---------- Boot (theme-aware, ~6 s power-on show) ----------
+   Feature-phone boot grammar, rebuilt from the popular technique stack:
+   1. black backlight rise with a faint BIOS line (MediaTek/OEM first frame)
+   2. KDN logo blooms from black and pulses once (Nokia splash moment)
+   3. wordmark + tagline letter-space in; OS/build line underneath
+   4. segmented LED progress bar with a rolling boot log (bootanimation.zip
+      "part0 once, part1 loop" idea, expressed in CSS)
+   5. fade to the lock screen, or skip on any key                          */
 .kBoot {
   position: absolute;
   inset: 0;
-  z-index: 40;
+  z-index: var(--kz-boot);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -79,66 +87,125 @@ body[data-app-mode="kadunda"][data-ktheme="paper"] .kLauncher {
   gap: 4px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 62%),
-    linear-gradient(180deg, var(--screen-bg), var(--screen-bg-2));
+    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 58%),
+    radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    #000;
   color: var(--screen-ink);
   font-family: ui-monospace, "Courier New", monospace;
   text-align: center;
   animation: kBootIn 320ms ease-out;
+}
+.kBoot::after {
+  /* CRT vignette + faint scanlines: reads as a lit LCD, not a flat div */
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.55) 100%);
+  mix-blend-mode: multiply;
 }
 .kBoot.off { animation: kFadeOut 280ms ease-in forwards; }
 .kBootScan {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--accent) 16%, transparent) 50%, transparent 100%);
-  background-size: 100% 28%;
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--accent) 14%, transparent) 50%, transparent 100%);
+  background-size: 100% 24%;
   background-repeat: no-repeat;
-  animation: kBootSweep 3000ms linear infinite;
-  opacity: 0.7;
+  animation: kBootSweep 3200ms linear infinite;
+  opacity: 0.6;
+}
+.kBootBios {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+  color: color-mix(in srgb, var(--screen-ink) 62%, transparent);
+  text-transform: uppercase;
 }
 .kBootLogo {
-  width: 78px;
-  height: 78px;
-  border-radius: 14px;
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
   image-rendering: auto;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent);
-  animation: kBootPulse 2000ms ease-in-out infinite alternate, kBootGlow 3000ms ease-in-out infinite alternate;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 26px color-mix(in srgb, var(--accent) 45%, transparent);
+  animation: kBootBloom 900ms cubic-bezier(0.2, 0.7, 0.3, 1) both,
+             kBootPulse 2400ms 900ms ease-in-out infinite alternate;
 }
-.kBootName { font-size: 20px; font-weight: 700; letter-spacing: 0.22em; margin-top: 6px; }
-.kBootOs { font-size: 8px; letter-spacing: 0.24em; opacity: 0.62; text-transform: uppercase; }
+.kBootName {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-indent: 0.26em;
+  margin-top: 8px;
+  color: color-mix(in srgb, var(--accent) 60%, #fff 40%);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 55%, transparent);
+  animation: kBootType 700ms 300ms ease-out both;
+}
+.kBootTag {
+  font-size: 7.5px;
+  letter-spacing: 0.34em;
+  text-indent: 0.34em;
+  text-transform: uppercase;
+  opacity: 0.72;
+  animation: kBootType 700ms 650ms ease-out both;
+}
+.kBootOs { font-size: 7.5px; letter-spacing: 0.22em; opacity: 0.55; text-transform: uppercase; margin-top: 2px; }
 .kBootBar {
-  width: 58%;
-  height: 4px;
-  margin: 9px 0 3px;
-  border: 1px solid color-mix(in srgb, var(--screen-ink) 32%, transparent);
-  border-radius: 2px;
+  width: 62%;
+  height: 6px;
+  margin: 10px 0 3px;
+  padding: 1px;
+  border: 1px solid color-mix(in srgb, var(--screen-ink) 30%, transparent);
+  border-radius: 3px;
   overflow: hidden;
-  background: color-mix(in srgb, #000 32%, transparent);
+  background: color-mix(in srgb, #000 55%, transparent);
 }
 .kBootBar span {
   display: block;
   height: 100%;
   width: 0;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  border-radius: 1px;
+  /* Segmented LED fill: solid light gaps read as discrete LEDs */
+  background: repeating-linear-gradient(90deg,
+    var(--accent) 0 6px,
+    transparent 6px 8px);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 70%, transparent);
   animation: kBootLoad 6000ms cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
 }
-.kBootLog { font-size: 8px; letter-spacing: 0.08em; opacity: 0.78; min-height: 1.3em; }
-.kBootSkip { font-size: 7px; letter-spacing: 0.16em; opacity: 0.45; margin-top: 6px; }
+.kBootLog { font-size: 8px; letter-spacing: 0.08em; opacity: 0.8; min-height: 1.3em; }
+.kBootSkip { font-size: 7px; letter-spacing: 0.16em; opacity: 0.4; margin-top: 6px; }
 
 @keyframes kBootIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes kFadeOut { from { opacity: 1; } to { opacity: 0; } }
 @keyframes kBootLoad { 0% { width: 0; } 30% { width: 30%; } 55% { width: 60%; } 75% { width: 80%; } 100% { width: 100%; } }
 @keyframes kBootSweep { from { background-position: 0 -30%; } to { background-position: 0 130%; } }
-@keyframes kBootPulse { from { transform: scale(1); filter: brightness(0.95); } to { transform: scale(1.06); filter: brightness(1.15); } }
-@keyframes kBootGlow { from { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 22px color-mix(in srgb, var(--accent) 40%, transparent); } to { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 30px color-mix(in srgb, var(--accent) 50%, transparent); } }
+@keyframes kBootBloom {
+  from { opacity: 0; transform: scale(0.72); filter: brightness(0.4); }
+  to   { opacity: 1; transform: scale(1); filter: brightness(1.05); }
+}
+@keyframes kBootPulse {
+  from { transform: scale(1); filter: brightness(0.96); }
+  to   { transform: scale(1.05); filter: brightness(1.16); }
+}
+@keyframes kBootType {
+  from { opacity: 0; letter-spacing: 0.6em; }
+  to   { opacity: 1; }
+}
 
 /* ---------- Lock screen ---------- */
 .kLock {
   position: absolute;
   inset: 0;
-  z-index: 30;
+  z-index: var(--kz-lock);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -154,6 +221,18 @@ body[data-app-mode="kadunda"][data-ktheme="paper"] .kLauncher {
 }
 .kLock.off { animation: kFadeOut 220ms ease-in forwards; }
 .kLock.shake { animation: kShake 380ms ease-in-out; }
+/* Dark readability scrim above the lock wallpaper, below every text node. */
+.kLock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(2, 8, 4, 0.50) 0%,
+    rgba(2, 8, 4, 0.22) 38%,
+    rgba(2, 8, 4, 0.62) 100%);
+}
+.kLock > * { position: relative; z-index: 1; }
 body[data-kwall="city"] .kLock { background-image: linear-gradient(rgba(2, 8, 12, 0.35), rgba(2, 8, 12, 0.72)), url("img/wall-city.jpg"); }
 body[data-kwall="lakeside"] .kLock { background-image: linear-gradient(rgba(4, 14, 10, 0.40), rgba(4, 14, 10, 0.72)), url("img/wall-lakeside.jpg"); }
 body[data-kwall="rain"] .kLock { background-image: linear-gradient(rgba(6, 18, 6, 0.42), rgba(6, 18, 6, 0.72)), url("img/wall-rain.jpg"); }
@@ -162,8 +241,21 @@ body[data-kwall="guard"] .kLock { background-image: linear-gradient(rgba(4, 16, 
 body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8, 0.42), rgba(8, 8, 8, 0.72)), url("img/wall-mono.jpg"); }
 
 
-.kLockTop { display: flex; justify-content: space-between; font-size: 8.5px; letter-spacing: 0.06em; opacity: 0.9; }
-.kLockMain { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: -6px; }
+.kLockTop {
+  display: flex; justify-content: space-between;
+  font-size: 8.5px; letter-spacing: 0.06em;
+  padding: 3px 8px; border-radius: 999px;
+  background: rgba(2, 8, 4, 0.46);
+  border: 1px solid rgba(244, 248, 232, 0.18);
+  backdrop-filter: blur(2px);
+}
+.kLockMain {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  margin-top: -6px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(2, 8, 4, 0.34);
+  border: 1px solid rgba(244, 248, 232, 0.14);
+  backdrop-filter: blur(2px);
+}
 .kLockTime { font-size: clamp(38px, 15vw, 56px); font-weight: 700; line-height: 1; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
 .kLockDate { font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.85; }
 .kLockMsg { margin-top: 14px; font-size: 9px; letter-spacing: 0.08em; opacity: 0.92; min-height: 1.2em; }
@@ -176,7 +268,15 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
 }
 .kLockDots i.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); transform: scale(1.08); }
 .kLockHint { font-size: 7.5px; letter-spacing: 0.1em; opacity: 0.6; }
-.kLockFoot { text-align: center; font-size: 7.5px; letter-spacing: 0.12em; opacity: 0.7; }
+.kLockFoot {
+  align-self: center; text-align: center;
+  font-size: 7.5px; letter-spacing: 0.12em;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(2, 8, 4, 0.46);
+  border: 1px solid rgba(244, 248, 232, 0.16);
+  opacity: 0.95;
+}
+.kLockBrand { color: var(--accent); letter-spacing: 0.2em; text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent); }
 
 @keyframes kShake {
   0%, 100% { transform: translateX(0); }
@@ -190,7 +290,7 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
 .kPower {
   position: absolute;
   inset: 0;
-  z-index: 45;
+  z-index: var(--kz-power);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -218,9 +318,10 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
 .kHomeChip {
   font-size: 7.5px;
   padding: 1px 5px;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--k-tile) 70%, transparent);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
 }
 .kHomeDock {
   flex: 0 0 auto;
@@ -232,10 +333,10 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
 }
 .kDockBtn {
   appearance: none;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
-  color: var(--k-tile-ink);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   font-family: inherit;
   font-size: 7px;
   letter-spacing: 0.02em;
@@ -260,10 +361,10 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
 .kLauncherFoot { font-size: 7px; padding-top: 2px; align-items: center; }
 .kHomeBack {
   appearance: none;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 5px;
-  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
-  color: var(--k-tile-ink);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   font-family: inherit;
   font-size: 6.5px;
   padding: 1px 5px;
@@ -272,69 +373,169 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
 }
 .kHomeBack:active { filter: brightness(1.2); }
 
-/* ---------- Home landing page (shown before the app grid) ---------- */
+/* ---------- Home landing page (shown before the app grid) ----------
+   No sticky/opaque container here: the home screen is a transparent layer
+   over the live wallpaper. Time, date, what is playing (music or FM radio)
+   and the dock float directly on the photo, with just enough bottom shade
+   for legibility. */
 .kHomePage {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  z-index: var(--kz-content);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 5px 7px 4px;
+  padding: 5px 8px 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  color: var(--screen-ink);
+  color: #f4f8e8;
   font-family: ui-monospace, "Courier New", monospace;
   white-space: normal;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--screen-bg) 24%, transparent), color-mix(in srgb, var(--screen-bg) 58%, transparent));
+  background: linear-gradient(180deg,
+    rgba(2, 8, 4, 0.60) 0%,
+    rgba(2, 8, 4, 0.28) 26%,
+    rgba(2, 8, 4, 0.24) 62%,
+    rgba(2, 8, 4, 0.72) 100%);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
   animation: kHomeIn 260ms ease-out;
 }
 body[data-ktheme="paper"] .kHomePage {
-  background: linear-gradient(180deg, rgba(250, 244, 226, 0.32), rgba(246, 237, 218, 0.62));
+  color: #2f2415;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.65);
+  background: linear-gradient(180deg,
+    rgba(250, 244, 226, 0.70) 0%,
+    rgba(250, 244, 226, 0.34) 26%,
+    rgba(250, 244, 226, 0.30) 62%,
+    rgba(250, 244, 226, 0.80) 100%);
 }
 @keyframes kHomeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 
-.kHomeGreet { display: flex; align-items: center; gap: 6px; }
-.kHomeGreet .kpAv { width: 26px; height: 26px; font-size: 9px; }
+.kHomeGreet {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 7px;
+  border: 1px solid rgba(244, 248, 232, 0.18);
+  border-radius: 10px;
+  background: rgba(2, 8, 4, 0.46);
+  backdrop-filter: blur(3px);
+}
+.kHomeGreet .kpAv { width: 28px; height: 28px; font-size: 9px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
 .kHomeGreetText { flex: 1 1 auto; min-width: 0; }
-.kHomeHello { font-size: 8.5px; font-weight: 700; letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kHomeHello { font-size: 9px; font-weight: 700; letter-spacing: 0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kHomeDate { font-size: 7.5px; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; margin-top: 1px; }
 .kHomeBadges { display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
 .kHomeChip {
-  padding: 1px 5px;
-  border: 1px solid var(--k-status-line);
+  padding: 1px 6px;
+  border: 1px solid rgba(244, 248, 232, 0.24);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
-  color: var(--k-tile-ink);
+  background: rgba(2, 8, 4, 0.62);
+  color: #f4f8e8;
   font-size: 7.5px;
   white-space: nowrap;
+  text-shadow: none;
+}
+body[data-ktheme="paper"] .kHomeGreet,
+body[data-ktheme="paper"] .kHomeChip,
+body[data-ktheme="paper"] .kHomeNow,
+body[data-ktheme="paper"] .kQuickBtn,
+body[data-ktheme="paper"] .kHomeFoot {
+  background: rgba(250, 244, 226, 0.82);
+  border-color: rgba(53, 44, 30, 0.28);
+  color: #2f2415;
+}
+body[data-ktheme="paper"] .kHomeChip { background: rgba(250, 244, 226, 0.86); color: #2f2415; }
+body[data-ktheme="paper"] .kQuickBtn.primary,
+body[data-ktheme="paper"] .kQuickBtn.sel {
+  background: color-mix(in srgb, var(--accent) 24%, rgba(250, 244, 226, 0.92) 76%);
+  border-color: var(--accent);
+  color: #2f2415;
 }
 
-.kHomeClockWrap { text-align: center; padding: 1px 0 2px; margin-top: auto; }
-.kHomeClock { font-size: clamp(34px, 13vw, 48px); font-weight: 700; line-height: 0.95; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
-.kHomeCarrier { font-size: 7px; letter-spacing: 0.16em; opacity: 0.78; text-transform: uppercase; margin-top: 1px; }
+/* Clock block: centred in the free space, never glued to the bottom. */
+.kHomeClockBlock {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 0;
+  padding: 2px 0;
+}
+.kHomePage .kHomeClock {
+  font-size: clamp(38px, 15vw, 54px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  padding: 5px 14px 4px;
+  border: 1px solid rgba(244, 248, 232, 0.20);
+  border-radius: 16px;
+  background: rgba(2, 8, 4, 0.50);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-shadow: none;
+  backdrop-filter: blur(2px);
+}
+body[data-ktheme="paper"] .kHomePage .kHomeClock {
+  background: rgba(250, 244, 226, 0.84);
+  border-color: rgba(53, 44, 30, 0.28);
+  color: #2f2415;
+  text-shadow: none;
+}
+.kHomeCarrier {
+  font-size: 7px; letter-spacing: 0.18em; text-transform: uppercase;
+  margin-top: 5px; padding: 2px 9px; border-radius: 999px;
+  background: rgba(2, 8, 4, 0.56);
+  border: 1px solid rgba(244, 248, 232, 0.18);
+  opacity: 1;
+}
+body[data-ktheme="paper"] .kHomeCarrier {
+  background: rgba(250, 244, 226, 0.84);
+  border-color: rgba(53, 44, 30, 0.28);
+  color: #2f2415;
+}
 
-/* Slim now/tonight strip: one line, small thumb, tap to open. */
+/* Slim now/tonight strip: thumb, label, animated EQ when audio plays. */
 .kHomeNow {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 4px 6px;
-  border: 1px solid var(--k-status-line);
+  padding: 5px 7px;
+  border: 1px solid rgba(244, 248, 232, 0.22);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--k-tile) 72%, transparent);
-  color: var(--screen-ink);
+  background: rgba(2, 8, 4, 0.64);
+  color: #f4f8e8;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  text-shadow: none;
+  backdrop-filter: blur(2px);
 }
-.kHomeNowArt { width: 26px; height: 26px; object-fit: cover; border-radius: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); flex: 0 0 auto; }
+.kHomeNowArt { width: 28px; height: 28px; object-fit: cover; border-radius: 5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); flex: 0 0 auto; }
 .kHomeNowText { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1 1 auto; }
-.kHomeNowText i { font-size: 6px; letter-spacing: 0.14em; opacity: 0.7; font-style: normal; }
+.kHomeNowText i { font-size: 6px; letter-spacing: 0.16em; opacity: 0.8; font-style: normal; }
 .kHomeNowText b { font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kHomeNowGo { font-size: 12px; opacity: 0.75; flex: 0 0 auto; }
 .kHomeNow:active { filter: brightness(1.2); }
+
+/* Little equaliser: proves the phone is "playing", not just showing text. */
+.kEq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex: 0 0 auto; }
+.kEq i {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: kEqBounce 900ms ease-in-out infinite;
+}
+.kEq i:nth-child(2) { animation-delay: 120ms; }
+.kEq i:nth-child(3) { animation-delay: 240ms; }
+.kEq i:nth-child(4) { animation-delay: 360ms; }
+@keyframes kEqBounce {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.65; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
 
 /* Minimal pre-app dock: the only choices on the standby screen. */
 .kHomeDockRow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; flex: 0 0 auto; }
@@ -345,19 +546,38 @@ body[data-ktheme="paper"] .kHomePage {
   gap: 1px;
   min-width: 0;
   padding: 5px 3px;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid rgba(244, 248, 232, 0.24);
   border-radius: 7px;
-  background: color-mix(in srgb, var(--k-tile) 80%, transparent);
-  color: var(--k-tile-ink);
+  background: rgba(2, 8, 4, 0.64);
+  color: #f4f8e8;
   font-family: inherit;
   text-align: center;
   cursor: pointer;
+  text-shadow: none;
+  backdrop-filter: blur(2px);
 }
 .kQuickIcon { font-size: 14px; line-height: 1; }
 .kQuickText b { font-size: 8px; }
-.kQuickBtn.primary { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.kQuickBtn.sel { outline: 2px solid var(--accent); outline-offset: -1px; background: var(--k-hl); }
-.kHomeFoot { font-size: 6.5px; opacity: 0.75; text-align: center; padding-top: 1px; }
+.kQuickBtn.primary {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 36%, #04100a 64%);
+  box-shadow: 0 0 12px -4px var(--accent);
+}
+.kQuickBtn.sel {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent) 48%, #04100a 52%);
+}
+.kHomeFoot {
+  align-self: center;
+  font-size: 6.5px;
+  text-align: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(2, 8, 4, 0.58);
+  border: 1px solid rgba(244, 248, 232, 0.18);
+  opacity: 0.95;
+}
 
 /* ---------- Panel base ---------- */
 .content.kPanel {
@@ -367,10 +587,10 @@ body[data-ktheme="paper"] .kHomePage {
   line-height: 1.35;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--screen-bg) 84%, transparent);
+  background: color-mix(in srgb, var(--screen-bg) 90%, transparent);
   scrollbar-width: thin;
 }
-body[data-ktheme="paper"] .content.kPanel { background: color-mix(in srgb, #f6edda 86%, transparent); }
+body[data-ktheme="paper"] .content.kPanel { background: color-mix(in srgb, #f6edda 92%, transparent); }
 .kPanel::-webkit-scrollbar { width: 4px; }
 .kPanel::-webkit-scrollbar-thumb { background: var(--k-status-line); border-radius: 2px; }
 
@@ -395,17 +615,17 @@ body[data-ktheme="paper"] .content.kPanel { background: color-mix(in srgb, #f6ed
 .kpEmptyText { font-size: 8px; opacity: 0.7; margin: 3px 0 8px; }
 
 /* Generic rows, avatars, lists */
-.kpList { display: flex; flex-direction: column; }
+.kpList { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; }
 .kpRow, .kpRowBtn, .kpToggleRow, .kpMsgRow, .kpTrack, .kpRing, .kpProfile {
   appearance: none;
   display: flex;
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 7px 10px;
-  border: 0;
-  border-bottom: 1px solid var(--k-status-line);
-  background: transparent;
+  padding: 7px 9px;
+  border: 1px solid var(--k-option-line);
+  border-radius: 7px;
+  background: var(--k-option-bg);
   color: var(--screen-ink);
   font-family: inherit;
   font-size: 9px;
@@ -413,10 +633,14 @@ body[data-ktheme="paper"] .content.kPanel { background: color-mix(in srgb, #f6ed
   cursor: pointer;
 }
 .kpRow:active, .kpRowBtn:active, .kpToggleRow:active, .kpMsgRow:active,
-.kpTrack:active, .kpRing:active, .kpProfile:active { background: var(--k-hl); }
+.kpTrack:active, .kpRing:active, .kpProfile:active,
+.kpPill:active, .kpTab:active, .kpTheme:active, .kpWall:active,
+.kpPosterCard:active, .kpChatCall:active, .kpCtrl:active, .kpBtn:active {
+  filter: brightness(1.12);
+}
 .kpRow.kpSel, .kpMsgRow.kpSel, .kpTrack.kpSel, .kpRing.kpSel, .kpProfile.kpSel,
 .kpPosterCard.kpSel, .kpGameCard.kpSel, .kpTool.kpSel, .kpActionCard.kpSel {
-  background: var(--k-hl);
+  background: var(--k-option-bg-hi);
   outline: 1px solid var(--accent);
   outline-offset: -1px;
 }
@@ -446,9 +670,9 @@ body[data-ktheme="paper"] .content.kPanel { background: color-mix(in srgb, #f6ed
 
 .kpBtn {
   appearance: none;
-  border: 1px solid var(--accent);
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  border: 1px solid var(--k-option-line);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   border-radius: 6px;
   padding: 6px 10px;
   font-family: inherit;
@@ -474,8 +698,8 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
   flex: 0 0 auto;
   width: 30px; height: 16px;
   border-radius: 9px;
-  border: 1px solid var(--k-status-line);
-  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--k-option-line);
+  background: color-mix(in srgb, var(--screen-ink) 22%, var(--k-option-bg) 78%);
   position: relative;
   transition: background 140ms ease;
 }
@@ -495,8 +719,8 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpPills { display: flex; flex-wrap: wrap; gap: 4px; }
 .kpPill {
   appearance: none;
-  border: 1px solid var(--k-status-line);
-  background: transparent;
+  border: 1px solid var(--k-option-line);
+  background: var(--k-option-bg);
   color: var(--screen-ink);
   border-radius: 10px;
   font-family: inherit;
@@ -531,31 +755,37 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpControls { display: flex; justify-content: center; gap: 7px; padding: 2px 10px 4px; }
 .kpCtrl {
   appearance: none;
-  border: 1px solid var(--k-status-line);
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  border: 1px solid var(--k-option-line);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   width: 34px; height: 28px;
   border-radius: 14px;
   font-size: 11px;
   cursor: pointer;
 }
 .kpCtrl.big { width: 46px; background: var(--accent); color: var(--screen-bg); border-color: var(--accent); }
-.kpTabs { display: flex; gap: 2px; padding: 4px 10px 0; border-bottom: 1px solid var(--k-status-line); }
+.kpTabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px 10px; border-bottom: 1px solid var(--k-status-line); }
 .kpTab {
   appearance: none;
-  border: 0;
-  background: transparent;
+  border: 1px solid var(--k-option-line);
+  border-radius: 999px;
+  background: var(--k-option-bg);
   color: var(--screen-ink);
   font-family: inherit;
   font-size: 8px;
-  padding: 4px 8px;
-  opacity: 0.6;
+  padding: 3px 9px;
+  opacity: 0.88;
   cursor: pointer;
-  border-bottom: 2px solid transparent;
 }
-.kpTab.on { opacity: 1; border-bottom-color: var(--accent); font-weight: 700; }
+.kpTab.on {
+  opacity: 1;
+  border-color: var(--accent);
+  background: var(--k-option-bg-hi);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
 .kpTrack { padding: 6px 10px; }
-.kpTrack.on { background: var(--k-hl); }
+.kpTrack.on { background: var(--k-option-bg-hi); border-color: var(--accent); }
 .kpTrackIcon { width: 20px; text-align: center; font-size: 9px; color: var(--accent); }
 .kpTrackMeta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .kpTrackMeta b { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -566,13 +796,13 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpPosterGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 4px 10px 2px; }
 .kpPosterCard {
   appearance: none;
-  border: 0;
-  background: transparent;
+  border: 1px solid var(--k-option-line);
+  background: var(--k-option-bg);
   color: var(--screen-ink);
-  padding: 0;
+  padding: 4px;
   text-align: left;
   cursor: pointer;
-  border-radius: 7px;
+  border-radius: 8px;
   overflow: hidden;
 }
 .kpPoster { position: relative; display: block; border-radius: 7px; overflow: hidden; border: 1px solid var(--k-status-line); }
@@ -601,10 +831,10 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
   flex-direction: column;
   gap: 2px;
   padding: 9px 8px;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 8px;
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -652,10 +882,10 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
   align-items: flex-start;
   gap: 1px;
   padding: 7px 8px;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 8px;
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -679,15 +909,15 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpChatWho { flex: 1 1 auto; display: flex; flex-direction: column; }
 .kpChatWho b { font-size: 11px; }
 .kpChatWho i { font-style: normal; font-size: 7.5px; opacity: 0.6; }
-.kpChatCall { appearance: none; border: 1px solid var(--accent); background: transparent; color: var(--screen-ink); border-radius: 50%; width: 28px; height: 28px; font-size: 12px; cursor: pointer; }
+.kpChatCall { appearance: none; border: 1px solid var(--k-option-line); background: var(--k-option-bg); color: var(--screen-ink); border-radius: 50%; width: 28px; height: 28px; font-size: 12px; cursor: pointer; }
 .kpBubbles { display: flex; flex-direction: column; gap: 5px; padding: 8px 10px; max-height: 46vh; overflow-y: auto; }
 .kpBubble { max-width: 84%; padding: 6px 8px; border-radius: 9px; font-size: 8.5px; line-height: 1.4; display: flex; flex-direction: column; gap: 1px; }
-.kpBubble.in { align-self: flex-start; background: var(--k-tile); border: 1px solid var(--k-status-line); border-bottom-left-radius: 2px; }
+.kpBubble.in { align-self: flex-start; background: var(--k-option-bg); border: 1px solid var(--k-option-line); border-bottom-left-radius: 2px; }
 .kpBubble.out { align-self: flex-end; background: var(--accent); color: var(--screen-bg); border-bottom-right-radius: 2px; }
 .kpBubble b { font-size: 7px; opacity: 0.7; }
 .kpBubble i { font-style: normal; font-size: 6.5px; opacity: 0.55; align-self: flex-end; }
 .kpChatActions { display: flex; gap: 5px; padding: 4px 10px 10px; }
-.kpComposer { margin: 4px 10px 10px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--screen-bg) 75%, transparent); }
+.kpComposer { margin: 4px 10px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--k-option-bg); }
 .kpComposerText { min-height: 30px; padding: 6px 8px; font-size: 9px; line-height: 1.4; word-break: break-word; }
 .kpComposerBar { display: flex; align-items: center; gap: 5px; justify-content: flex-end; padding: 4px 6px; border-top: 1px solid var(--k-status-line); font-size: 6.5px; opacity: 0.85; }
 .kpComposerBar span { margin-right: auto; opacity: 0.6; }
@@ -699,9 +929,9 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpContactHero .kpAv { width: 58px; height: 58px; font-size: 20px; }
 .kpContactName { font-size: 14px; font-weight: 700; margin-top: 3px; }
 .kpContactNum { font-size: 9px; opacity: 0.7; letter-spacing: 0.06em; }
-.kpProfileList { padding: 4px 0; }
+.kpProfileList { display: flex; flex-direction: column; gap: 4px; padding: 4px 8px; }
 .kpProfile { padding: 9px 10px; }
-.kpProfile.on { background: var(--k-hl); }
+.kpProfile.on { background: var(--k-option-bg-hi); border-color: var(--accent); }
 .kpProfileIcon { width: 26px; text-align: center; font-size: 17px; color: var(--accent); }
 .kpProfileText { flex: 1 1 auto; display: flex; flex-direction: column; }
 .kpProfileText b { font-size: 10px; }
@@ -719,9 +949,9 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
   align-items: center;
   gap: 2px;
   padding: 4px 2px;
-  border: 1px solid transparent;
+  border: 1px solid var(--k-option-line);
   border-radius: 6px;
-  background: transparent;
+  background: var(--k-option-bg);
   color: var(--screen-ink);
   font-family: inherit;
   font-size: 6.5px;
@@ -733,7 +963,7 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpTheme-ice i { background: linear-gradient(90deg, #b8ebff, #12506b); }
 .kpTheme-paper i { background: linear-gradient(90deg, #f4ecd8, #9a8760); }
 .kpTheme-night i { background: linear-gradient(90deg, #6bff9c, #062012); }
-.kpTheme.on { border-color: var(--accent); background: var(--k-hl); font-weight: 700; }
+.kpTheme.on { border-color: var(--accent); background: var(--k-option-bg-hi); font-weight: 700; }
 .kpWallRow { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 10px 6px; }
 .kpWallRow .kpWall { flex: 1 1 28%; }
 .kpWall {
@@ -743,9 +973,9 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
   flex-direction: column;
   gap: 2px;
   padding: 0;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 5px;
-  background: transparent;
+  background: var(--k-option-bg);
   color: var(--screen-ink);
   font-family: inherit;
   font-size: 6px;
@@ -757,16 +987,16 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpWall.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 /* ---------- Calculator ---------- */
-.kpCalcDisplay { margin: 4px 10px 6px; padding: 8px 10px; border: 1px solid var(--k-status-line); border-radius: 8px; background: color-mix(in srgb, var(--screen-bg-2) 70%, transparent); text-align: right; }
+.kpCalcDisplay { margin: 4px 10px 6px; padding: 8px 10px; border: 1px solid var(--k-option-line); border-radius: 8px; background: var(--k-option-bg); text-align: right; }
 .kpCalcExpr { font-size: 17px; font-weight: 700; min-height: 1.2em; word-break: break-all; font-variant-numeric: tabular-nums; }
 .kpCalcResult { font-size: 9px; opacity: 0.65; min-height: 1.2em; }
 .kpCalcPad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 10px 10px; }
 .kpCalcKey {
   appearance: none;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 7px;
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   font-family: inherit;
   font-size: 12px;
   padding: 7px 0;
@@ -791,7 +1021,7 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 
 /* ---------- Ringtones ---------- */
 .kpRing { padding: 8px 10px; }
-.kpRing.on { background: var(--k-hl); }
+.kpRing.on { background: var(--k-option-bg-hi); border-color: var(--accent); }
 .kpRingIcon { width: 22px; text-align: center; font-size: 13px; color: var(--accent); }
 .kpRingPlay { font-size: 10px; opacity: 0.5; }
 
@@ -803,10 +1033,10 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
   flex-direction: column;
   gap: 2px;
   padding: 9px 8px;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 7px;
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   font-family: ui-monospace, monospace;
   text-align: left;
   cursor: pointer;
@@ -815,7 +1045,7 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpCode span { font-size: 6.8px; opacity: 0.65; }
 
 /* ---------- Cards (tailnet / about) ---------- */
-.kpCard { margin: 4px 10px; padding: 9px; border: 1px solid var(--k-status-line); border-radius: 8px; background: var(--k-tile); color: var(--k-tile-ink); }
+.kpCard { margin: 4px 10px; padding: 9px; border: 1px solid var(--k-option-line); border-radius: 8px; background: var(--k-option-bg); color: var(--screen-ink); }
 .kpKv { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--k-status-line); margin-top: 4px; padding-top: 3px; font-size: 7.5px; }
 .kpKv b { font-weight: 700; max-width: 62%; text-align: right; word-break: break-all; }
 .kpCard .kpBtnRow { padding: 6px 0 0; }
@@ -827,9 +1057,9 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
   margin: 4px 10px;
   padding: 7px 10px;
   min-height: 36px;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--screen-bg-2) 65%, transparent);
+  background: var(--k-option-bg);
   font-size: 17px;
   letter-spacing: 0.08em;
   word-break: break-all;
@@ -840,10 +1070,10 @@ body[data-ktheme="amber"] .kpRowBtn.danger span { color: #ff8a75; }
 .kpDialPad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 10px; }
 .kpDialKey {
   appearance: none;
-  border: 1px solid var(--k-status-line);
+  border: 1px solid var(--k-option-line);
   border-radius: 8px;
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   font-family: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -890,7 +1120,7 @@ body.high-contrast[data-app-mode="kadunda"] .kpSwitch { border-color: #0f0; back
   .kpDialKey { padding: 5px 0; font-size: 13px; }
   .kpCalcKey { padding: 6px 0; }
   .kpAlarmTime { font-size: 28px; }
-  .navPad .btn.appskey { width: 27px; }
+  .navPad .btn.appskey { width: auto; }
 }
 
 /* ---------- Very short screens (folded / landscape hints) ---------- */
@@ -905,7 +1135,7 @@ body.high-contrast[data-app-mode="kadunda"] .kpSwitch { border-color: #0f0; back
   .kBootName { font-size: 16px; }
   .kLockTime { font-size: 28px; }
   .kSaver .kSaverTime { font-size: 30px; }
-  .navPad .btn.appskey { width: 24px; }
+  .navPad .btn.appskey { width: auto; }
 }
 
 /* ---------- Narrow screens ---------- */

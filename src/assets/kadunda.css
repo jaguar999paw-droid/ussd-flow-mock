@@ -6,6 +6,31 @@
 
 /* ---------- Theme tokens ---------- */
 body[data-app-mode="kadunda"] {
+  /* ---- Stacking scale (the "layer contract", bottom -> top) ----
+     z1  wallpaper/backdrop .. z3 home/launcher .. z4 stage/apps
+     z5  error overlay ...... z6 head/foot bands .. z9 screensaver
+     z10 torch .............. z30 lock ............ z40 boot
+     z45 power-off .......... z50 toast (page level)            */
+  --kz-content: 3;
+  --kz-stage: 4;
+  --kz-error: 5;
+  --kz-band: 6;
+  --kz-saver: 9;
+  --kz-torch: 10;
+  --kz-lock: 30;
+  --kz-boot: 40;
+  --kz-power: 45;
+  --kz-toast: 50;
+  /* LED motherboard palette (keyboard underglow + body LEDs) */
+  --led-green: #39ff6a;
+  --led-blue: #3ec6ff;
+  --led-red: #ff4d4d;
+  --led-idle: rgba(120, 255, 170, 0.28);
+  /* ----- Lighting difference: screen lighter, body dimmer ----- */
+  --screen-bg: #dcebcf;
+  --screen-bg-2: #c3d8b4;
+  --phone-body-1: #252525;
+  --phone-body-2: #1c1c1c;
   --k-hl: rgba(15, 118, 110, 0.18);
   --k-tile: rgba(255, 255, 255, 0.42);
   --k-tile-ink: #17351f;
@@ -14,6 +39,41 @@ body[data-app-mode="kadunda"] {
   --k-status: rgba(10, 40, 20, 0.08);
   --k-status-ink: #24452c;
   --k-status-line: rgba(20, 70, 30, 0.18);
+  --k-beep: #0f766e;
+  /* Readable option surfaces derived from the active theme's screen+ink.
+     Light themes get tinted paper cards; dark themes get lifted dark cards. */
+  --k-option-bg: color-mix(in srgb, var(--screen-bg) 86%, var(--screen-ink) 14%);
+  --k-option-bg-hi: color-mix(in srgb, var(--screen-bg) 74%, var(--accent) 26%);
+  --k-option-line: color-mix(in srgb, var(--accent) 45%, var(--screen-ink) 28%);
+}
+
+/* Nokia green — classic light LCD with dark ink (light-conscious default). */
+body[data-app-mode="kadunda"][data-ktheme="nokia"] {
+  --screen-bg: #dcebcf;
+  --screen-bg-2: #c3d8b4;
+  --screen-ink: #10240f;
+  --screen-muted: #3f5c39;
+  --phone-body-1: #33454e;
+  --phone-body-2: #1b262b;
+  --key-bg-1: #2b373c;
+  --key-bg-2: #131b1f;
+  --key-ink: #eef4f5;
+  --key-sub: #94a8ae;
+  --accent: #0f766e;
+  --ok-1: #1f8a53;
+  --ok-2: #176b3c;
+  --cancel-1: #c8403b;
+  --cancel-2: #8f2320;
+  --hint-bg: rgba(9, 34, 30, 0.78);
+  --hint-ink: #d9f2ea;
+  --k-hl: rgba(15, 118, 110, 0.18);
+  --k-tile: rgba(255, 255, 255, 0.46);
+  --k-tile-ink: #17351f;
+  --k-wall-line: rgba(20, 70, 30, 0.12);
+  --k-wall-glow: rgba(255, 255, 255, 0.30);
+  --k-status: rgba(10, 40, 20, 0.08);
+  --k-status-ink: #24452c;
+  --k-status-line: rgba(20, 70, 30, 0.20);
   --k-beep: #0f766e;
 }
 
@@ -176,6 +236,10 @@ body[data-app-mode="kadunda"] .display {
     inset 0 0 46px rgba(38, 92, 42, 0.16),
     inset 0 0 3px rgba(0, 0, 0, 0.35);
 }
+/* The screen isolates its own stacking context: layers inside .display
+   never fight page-level z-indexes, whatever the wallpaper does. */
+body[data-app-mode="kadunda"] .display { isolation: isolate; }
+
 /* Content well (layer 3): its own border/radius/shadow inside the OS screen,
    so app surfaces never touch the header band or the bezel. */
 body[data-app-mode="kadunda"] .content {
@@ -184,39 +248,162 @@ body[data-app-mode="kadunda"] .content {
   margin: 4px 6px 5px;
   box-shadow: inset 0 1px 10px rgba(0, 0, 0, 0.14);
 }
-
-/* ---------- Brand plate (on the phone body, between screen and keys) ---------- */
-.kBrand {
-  margin: 1px auto 3px;
-  text-align: center;
-  font-family: ui-monospace, "Courier New", monospace;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.55em;
-  text-indent: 0.55em;
-  color: var(--key-sub);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 -1px 1px rgba(0, 0, 0, 0.65);
-  user-select: none;
+/* Home screen clears the well so the wallpaper shows through. */
+body[data-app-mode="kadunda"] .content.kWallClear {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--k-status-line) 55%, transparent);
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.28);
 }
 
-/* ---------- Persistent header band (status bar + ticker) ---------- */
+/* ---------- Top bezel: status LEDs above the screen ----------
+   Power (green), network (blue) and notifications (red) sit on the top
+   bezel above the display, beside a soft earpiece slot, like real
+   feature-phone status lamps. */
+.kTopBezel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 6px 9px;
+  min-height: 16px;
+}
+.kTopLeds { display: flex; align-items: center; gap: 7px; }
+.kEarpiece {
+  flex: 0 0 auto;
+  width: 46px;
+  height: 5px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #0a0a0a, #1e1e1e);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.kTopGrip {
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.10), transparent);
+}
+.kLed {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1a1a1a;
+  box-shadow: inset 0 -1px 1px rgba(255, 255, 255, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.7);
+  transition: box-shadow 240ms ease, background 240ms ease;
+}
+.kLed-green {
+  background: var(--led-green);
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--led-green) 80%, transparent), inset 0 -1px 1px rgba(255,255,255,0.5);
+  animation: kLedBreathe 2.6s ease-in-out infinite;
+}
+.kLed-blue {
+  background: var(--led-blue);
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--led-blue) 80%, transparent), inset 0 -1px 1px rgba(255,255,255,0.5);
+  animation: kLedBlink 1.6s steps(2, start) infinite;
+}
+.kLed-red { background: #241414; }
+.kLed-red.on {
+  background: var(--led-red);
+  box-shadow: 0 0 9px 2px color-mix(in srgb, var(--led-red) 85%, transparent), inset 0 -1px 1px rgba(255,255,255,0.5);
+  animation: kLedBreathe 1.1s ease-in-out infinite;
+}
+@keyframes kLedBreathe { 0%, 100% { filter: brightness(0.72); } 50% { filter: brightness(1.25); } }
+@keyframes kLedBlink { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0.25; } }
+
+/* ---------- Brand plate (between screen and keys) ----------
+   KDN = short for KADUNDA. The plate reads as an engraved, backlit emblem:
+   brushed-metal pill, deep-cut letters lit from inside, larger title. */
+.kBrandRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px auto 6px;
+}
+.kBrand {
+  text-align: center;
+  font-family: ui-monospace, "Courier New", monospace;
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  line-height: 1;
+  padding: 5px 22px 6px;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--accent) 72%, #fff 28%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 38%),
+    linear-gradient(180deg, #2c2c2c, #161616);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom-color: rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.6),
+    0 0 16px color-mix(in srgb, var(--accent) 38%, transparent);
+  text-shadow:
+    0 0 8px color-mix(in srgb, var(--accent) 70%, transparent),
+    0 1px 0 rgba(0, 0, 0, 0.8);
+  user-select: none;
+}
+.kBrand::after {
+  content: "K A D U N D A";
+  display: block;
+  font-size: 6px;
+  font-weight: 600;
+  letter-spacing: 0.5em;
+  text-indent: 0.5em;
+  color: color-mix(in srgb, var(--key-sub) 80%, transparent);
+  text-shadow: none;
+  margin-top: 3px;
+}
+
+/* ---------- Persistent header band (status bar + ticker) ----------
+   Sized with clamp() so it stays legible on short and narrow screens, and
+   lit from its outer edge: a hairline accent "LED strip" plus a soft glow
+   cast onto the content below, so the band reads as a lit part of the
+   hardware rather than a flat rectangle. */
 .kHead {
   position: relative;
-  z-index: 6;
+  z-index: var(--kz-band);
   flex: 0 0 auto;
-  background: color-mix(in srgb, var(--screen-bg-2) 84%, var(--accent) 16%);
-  border-bottom: 2px solid var(--k-status-line);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--screen-bg) 70%, #fff 30%);
+  min-height: 34px;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--screen-bg-2) 74%, var(--accent) 26%) 0%,
+    color-mix(in srgb, var(--screen-bg-2) 88%, var(--accent) 12%) 100%);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    0 4px 14px -4px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 1px 10px -2px color-mix(in srgb, var(--k-hl) 80%, transparent);
+}
+.kHead::after {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 85%, #fff 15%) 18%,
+    color-mix(in srgb, var(--accent) 85%, #fff 15%) 82%,
+    transparent);
+  opacity: 0.85;
+  pointer-events: none;
 }
 .kStatus {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px 2px;
+  gap: 6px;
+  padding: clamp(3px, 0.8vh, 5px) 10px clamp(2px, 0.5vh, 3px);
+  min-height: 20px;
   color: var(--k-status-ink);
   font-family: ui-monospace, "Courier New", monospace;
-  font-size: 10px;
-  line-height: 1.3;
+  font-size: clamp(10px, 1.6vh, 12px);
+  line-height: 1.35;
   letter-spacing: 0.02em;
   user-select: none;
 }
@@ -235,50 +422,152 @@ body[data-app-mode="kadunda"] .content {
 .kStatus .kClock { font-variant-numeric: tabular-nums; font-weight: 700; }
 
 .kTicker {
-  padding: 2px 9px;
+  padding: 2px 10px 3px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--k-status-ink);
   font-family: ui-monospace, "Courier New", monospace;
-  font-size: 9px;
-  line-height: 1.3;
+  font-size: clamp(8px, 1.3vh, 10px);
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  opacity: 0.85;
+  opacity: 0.9;
 }
 
-/* ---------- Persistent footer band (input echo + soft keys) ---------- */
+/* ---------- Persistent footer band (input echo + soft keys) ----------
+   Mirrors the header: gradient fill, accent hairline (LED strip) along the
+   top edge, and an upward glow so the band reads as lit hardware. The
+   soft-key row keeps a comfortable ≥32px touch target. */
 .kFoot {
   position: relative;
-  z-index: 6;
+  z-index: var(--kz-band);
   flex: 0 0 auto;
-  background: color-mix(in srgb, var(--screen-bg-2) 84%, var(--accent) 16%);
-  border-top: 2px solid var(--k-status-line);
-  box-shadow: 0 -1px 0 color-mix(in srgb, var(--screen-bg) 70%, #fff 30%);
+  min-height: 34px;
+  background: linear-gradient(0deg,
+    color-mix(in srgb, var(--screen-bg-2) 74%, var(--accent) 26%) 0%,
+    color-mix(in srgb, var(--screen-bg-2) 88%, var(--accent) 12%) 100%);
+  border-top: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.09),
+    0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 -4px 14px -4px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 -1px 10px -2px color-mix(in srgb, var(--k-hl) 80%, transparent);
+}
+.kFoot::before {
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 85%, #fff 15%) 18%,
+    color-mix(in srgb, var(--accent) 85%, #fff 15%) 82%,
+    transparent);
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 body.k-hide-status .kStatus,
 body.k-hide-status .kTicker { display: none; }
 
-/* Shared styles need a little help on dark themes. */
+/* Shared option styling: every soft key gets a readable surface, border and
+   soft accent glow so it never melts into the header/footer band. */
 body[data-app-mode="kadunda"] .actionsPad .act {
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
-  border-color: var(--k-status-line);
+  --neon: var(--accent);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
+  border: 1px solid var(--k-option-line);
+  min-height: 32px;
+  font-size: clamp(10px, 1.6vh, 12px);
+  border-radius: 7px;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 0 10px -4px var(--accent);
+  transition: transform 0.06s ease, filter 0.12s ease, box-shadow 0.14s ease;
 }
 body[data-app-mode="kadunda"] .actionsPad .act[data-action="send"] {
-  background: var(--k-hl);
+  background: var(--k-option-bg-hi);
   color: var(--screen-ink);
   border-color: var(--accent);
 }
 body[data-app-mode="kadunda"] .actionsPad .act[data-action="back"] {
-  background: rgba(200, 100, 60, 0.16);
+  background: color-mix(in srgb, var(--cancel-1) 24%, var(--k-option-bg) 76%);
   color: var(--screen-ink);
-  border-color: rgba(200, 100, 60, 0.4);
+  border-color: color-mix(in srgb, var(--cancel-1) 70%, var(--screen-ink) 30%);
 }
-body[data-app-mode="kadunda"] .menu-line.hl { background: var(--k-hl); }
-body[data-app-mode="kadunda"] .inputEcho { background: var(--k-hl); border-color: var(--k-status-line); }
+body[data-app-mode="kadunda"] .menu-line {
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
+  border: 1px solid var(--k-option-line);
+  padding: 4px 8px;
+  margin: 3px 0;
+  border-radius: 6px;
+}
+body[data-app-mode="kadunda"] .menu-line:hover { background: var(--k-option-bg-hi); }
+body[data-app-mode="kadunda"] .menu-line:active { filter: brightness(1.1); }
+body[data-app-mode="kadunda"] .menu-line.hl {
+  background: var(--k-option-bg-hi);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+body[data-app-mode="kadunda"] .inputEcho { background: var(--k-option-bg); border-color: var(--k-option-line); color: var(--screen-ink); }
 body[data-app-mode="kadunda"] .echo-label { background: var(--accent); color: var(--screen-bg); }
 body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
+
+/* ---------- Nav pad layout: 3×3 panel, OK at the centre ----------
+   call   ↑    end
+   ‹     OK    ›
+   back   ↓   apps
+   OK sits between up/down and left/right, larger than its neighbours. */
+.navPad {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  grid-template-rows: 1fr 1.28fr 1fr;
+  gap: 7px;
+  padding: 6px;
+  align-items: stretch;
+}
+.navPad .btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 2px;
+  min-height: 40px;
+  font-size: calc(1.15rem * var(--font-mult));
+  letter-spacing: 0.02em;
+  opacity: 1;
+  border-radius: 10px;
+  border: 1px solid #05090b;
+  border-top-color: color-mix(in srgb, var(--accent) 55%, #43545a 45%);
+  color: var(--key-ink);
+}
+.navPad .btn.call {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ok-1) 85%, #fff 15%), var(--ok-2));
+  border-top-color: #63c98d;
+  color: #f4fff7;
+  font-weight: 700;
+}
+.navPad .btn[data-key="end"] {
+  background: linear-gradient(var(--cancel-1), var(--cancel-2));
+  color: #fff6f5;
+  border-top-color: #e07a75;
+  font-weight: 700;
+}
+.navPad .btn.okBig {
+  padding: 12px 0;
+  font-size: calc(2.2rem * var(--font-mult));
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  border-radius: 12px;
+  color: #f4fff7;
+  border-top-color: #7de0a4;
+  text-shadow: 0 0 10px rgba(120, 255, 170, 0.55), 0 2px 2px rgba(0, 0, 0, 0.5);
+}
+.navPad .btn.cancel { font-size: calc(1.05rem * var(--font-mult)); letter-spacing: 0.04em; }
 
 /* ---------- Cardinal launcher ---------- */
 .content { position: relative; }
@@ -321,10 +610,10 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   gap: 2px;
   min-height: 0;
   padding: 2px;
-  background: var(--k-tile);
-  border: 1px solid var(--k-status-line);
+  background: var(--k-option-bg);
+  border: 1px solid var(--k-option-line);
   border-radius: 5px;
-  color: var(--k-tile-ink);
+  color: var(--screen-ink);
   font-family: inherit;
   font-size: 9px;
   line-height: 1.1;
@@ -332,12 +621,20 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-.kTile .kIcon { font-size: 18px; line-height: 1; }
+.kTile .kIcon {
+  width: 20px;
+  height: 20px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  margin: auto;
+  font-size: 18px;
+  line-height: 1;
+}
 .kTile .kName { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .kTile.sel {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
-  background: var(--k-hl);
+  background: var(--k-option-bg-hi);
   box-shadow: inset 0 0 0 1px var(--screen-bg);
 }
 .kTile:active { filter: brightness(1.15); }
@@ -395,9 +692,9 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
 }
 .kBtn {
   appearance: none;
-  border: 1px solid var(--accent);
-  background: var(--k-tile);
-  color: var(--k-tile-ink);
+  border: 1px solid var(--k-option-line);
+  background: var(--k-option-bg);
+  color: var(--screen-ink);
   border-radius: 4px;
   padding: 5px 9px;
   font-family: inherit;
@@ -499,6 +796,16 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   filter: grayscale(0.3) brightness(0.9);
   z-index: -1;
 }
+/* Scrim over the saver photo so the big clock stays legible on any wallpaper. */
+.kSaver .kSaverBg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,
+    rgba(2, 8, 4, 0.68) 0%,
+    rgba(2, 8, 4, 0.48) 45%,
+    rgba(2, 8, 4, 0.78) 100%);
+}
 .kSaver .kSaverBg.wall-sunset { background-image: url("img/wall-sunset.jpg"); }
 .kSaver .kSaverBg.wall-city { background-image: url("img/wall-city.jpg"); }
 .kSaver .kSaverBg.wall-lakeside { background-image: url("img/wall-lakeside.jpg"); }
@@ -506,6 +813,9 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
 .kSaver .kSaverBg.wall-heli { background-image: url("img/wall-heli.jpg"); }
 .kSaver .kSaverBg.wall-guard { background-image: url("img/wall-guard.jpg"); }
 .kSaver .kSaverBg.wall-mono { background-image: url("img/wall-mono.jpg"); }
+.kSaver .kSaverBg.wall-myscape { background-image: url("img/wall-myscape.jpg"); }
+.kSaver .kSaverBg.wall-gallery { background-image: url("img/gallery-01.jpg"); }
+.kSaver .kSaverBg { filter: grayscale(0.35) brightness(0.85); }
 
 /* ---------- Cardinal keypad row ---------- */
 .kRowLR { display: flex; gap: 6px; align-items: stretch; }
@@ -515,24 +825,19 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   font-size: calc(1.4rem * var(--font-mult));
 }
 .navPad .btn.left,
-.navPad .btn.right { opacity: 0.82; }
+.navPad .btn.right { opacity: 1; }
 .navPad .btn.appskey {
-  flex: 0 0 auto;
-  width: 32px;
-  padding: 0;
+  width: auto;
+  padding: 6px 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
-  font-size: calc(1.2rem * var(--font-mult));
+  border-radius: 10px;
+  font-size: calc(1.25rem * var(--font-mult));
   line-height: 1;
-  color: var(--accent);
+  color: color-mix(in srgb, var(--led-blue) 72%, #fff 28%);
   opacity: 1;
   background: linear-gradient(var(--key-bg-1), var(--key-bg-2));
-  box-shadow:
-    0 2px 0 #05090b,
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .navPad .btn.appskey:active { transform: translateY(1px); filter: brightness(1.3); }
 
@@ -580,5 +885,211 @@ body.high-contrast[data-app-mode="kadunda"] #kSnake { border-color: #0f0; }
   .kTile .kIcon { font-size: 14px; }
   .kLauncherFoot { font-size: 7px; }
   .kRowLR .btn { padding: 6px 0; }
-  .navPad .btn.appskey { width: 27px; }
+  .navPad .btn.appskey { width: auto; }
+}
+
+/* ----- Custom UI tweaks (font multiplier, bolder text, spacing) ----- */
+:root {
+  --font-mult: 1.5;
+}
+
+/* Bolder & larger UI */
+.kStatus { font-size: calc(10px * var(--font-mult)); font-weight: 700; line-height: 1.4; }
+.kTile .kName { font-size: calc(7px * var(--font-mult)); font-weight: 600; margin-top: 2px; }
+.kBtn { font-size: calc(9px * var(--font-mult)); font-weight: 600; }
+
+/* Slightly more breathing room */
+.kGrid { gap: 7px; }
+.kTile { padding: 4px; }
+.kTile .kIcon { margin: 2px 0; }
+.kTile .kName { margin-top: 3px; }
+
+/* ---------- Menu line background so text doesn't disappear ---------- */
+.menu-line {
+  display: block;
+  cursor: pointer;
+  font-size: calc(7px * var(--font-mult));
+  font-weight: 600;
+}
+
+/* Ensure the content well has a background so menu lines are visible */
+body[data-app-mode="kadunda"] .content {
+  background: var(--screen-bg);
+}
+
+/* ---------- App tiles as individual components ---------- */
+.kTile {
+  /* ensure each tile is a distinct component */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* existing styling kept */
+  background: var(--k-option-bg);
+  border: 1px solid var(--k-option-line);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+  padding: 4px;
+  gap: 2px;
+}
+.kTile .kIcon {
+  width: 20px;
+  height: 20px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  margin: auto;
+  font-size: 18px;
+  line-height: 1;
+}
+.kTile .kName {
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  font-size: calc(7px * var(--font-mult));
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* ---------- Keyboard: LED motherboard glow (calm by default) ----------
+   Every key carries a STATIC coloured LED box-shadow — blue = navigation,
+   green = confirm/call, red = cancel/end, green-blue = numpad, blue = symbols
+   — like a PCB backlight sitting under the deck. No ambient pulsing runs
+   across the keys: only the key you actually press flares (`.kPressed`
+   from kadunda_panels.js, plus `:active`). */
+.navPad .btn,
+.numPad .btn,
+.symbolPad .sym {
+  --neon: var(--led-green);
+  position: relative;
+  font-weight: 600;
+  border-radius: 9px;
+  border: 1px solid #05090b;
+  border-top-color: color-mix(in srgb, var(--neon) 50%, #43545a 50%);
+  box-shadow:
+    0 2px 0 #05090b,
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 0 0 1px color-mix(in srgb, var(--neon) 26%, #05090b),
+    0 0 12px -2px var(--neon),
+    inset 0 0 14px -6px var(--neon);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--neon) 55%, transparent);
+  transition: transform 0.06s ease, filter 0.12s ease, box-shadow 0.14s ease;
+}
+.navPad .btn { --neon: var(--led-blue); font-size: calc(9px * var(--font-mult)); }
+.numPad .btn { --neon: color-mix(in srgb, var(--led-green) 65%, var(--led-blue) 35%); }
+.symbolPad .sym { --neon: color-mix(in srgb, var(--led-blue) 65%, var(--led-green) 35%); }
+.navPad .btn.call { --neon: var(--led-green); }
+.navPad .btn.up,
+.navPad .btn.down,
+.navPad .btn.left,
+.navPad .btn.right { --neon: var(--led-blue); }
+.navPad .btn.confirm { --neon: var(--led-green); }
+.navPad .btn.cancel,
+.navPad .btn[data-key="end"] { --neon: var(--led-red); }
+.navPad .btn.appskey { --neon: var(--led-blue); }
+
+/* Press / click: only the touched key flares, then settles. */
+@keyframes kKeyTap {
+  0% {
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: translateY(1px) scale(0.97);
+    filter: brightness(1.22);
+    box-shadow:
+      0 1px 0 #05090b,
+      inset 0 1px 0 rgba(255, 255, 255, 0.20),
+      0 0 0 1px color-mix(in srgb, var(--neon) 55%, #05090b),
+      0 0 24px 1px var(--neon),
+      inset 0 0 22px -3px var(--neon);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+}
+.navPad .btn.kPressed,
+.numPad .btn.kPressed,
+.symbolPad .sym.kPressed,
+.actionsPad .act.kPressed { animation: kKeyTap 250ms ease-out; }
+.navPad .btn:active,
+.numPad .btn:active,
+.symbolPad .sym:active,
+.actionsPad .act:active {
+  transform: translateY(1px);
+  filter: brightness(1.2);
+  box-shadow:
+    0 1px 0 #05090b,
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0 0 1px color-mix(in srgb, var(--neon) 55%, #05090b),
+    0 0 22px -2px var(--neon),
+    inset 0 0 20px -4px var(--neon);
+}
+
+/* Focus outline for accessibility */
+.navPad .btn:focus-visible,
+.numPad .btn:focus-visible,
+.symbolPad .sym:focus-visible,
+.actionsPad .act:focus-visible,
+.kQuickBtn:focus-visible,
+.kHomeNow:focus-visible,
+.kTile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* On the two light themes, darken the pastel launcher glyphs so they keep
+   contrast against the light option tiles. */
+body[data-ktheme="nokia"] .kLauncher .kTile .kIcon,
+body[data-ktheme="paper"] .kTile .kIcon { filter: brightness(0.5) saturate(1.5); }
+
+/* PCB trace layer behind the keypads: faint copper pour + via dots */
+.btnSet, .symbolPad {
+  border-radius: 14px;
+  background-image:
+    radial-gradient(circle at 12% 22%, color-mix(in srgb, var(--led-green) 22%, transparent) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 88% 30%, color-mix(in srgb, var(--led-blue) 22%, transparent) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 30% 82%, color-mix(in srgb, var(--led-red) 20%, transparent) 0 1.2px, transparent 2px),
+    radial-gradient(circle at 70% 78%, color-mix(in srgb, var(--led-green) 16%, transparent) 0 1.2px, transparent 2px),
+    repeating-linear-gradient(115deg,
+      transparent 0 14px,
+      color-mix(in srgb, var(--led-green) 7%, transparent) 14px 15px,
+      transparent 15px 34px);
+  background-color: rgba(255, 255, 255, 0.015);
+}
+
+/* ---------- Emphasised phone name KDN ---------- */
+.kCarrier {
+  font-weight: 700;
+  color: var(--accent);
+  text-shadow: 0 0 6px var(--k-hl);
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Inclusive design: motion & contrast preferences ----------
+   Everything animated must be skippable for vestibular safety, and the
+   UI must hold up when the user asks the OS for more contrast. */
+@media (prefers-reduced-motion: reduce) {
+  body[data-app-mode="kadunda"] *,
+  body[data-app-mode="kadunda"] *::before,
+  body[data-app-mode="kadunda"] *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
+@media (prefers-contrast: more) {
+  body[data-app-mode="kadunda"] .kHead,
+  body[data-app-mode="kadunda"] .kFoot { border-width: 2px; }
+  body[data-app-mode="kadunda"] .btn,
+  body[data-app-mode="kadunda"] .kTile,
+  body[data-app-mode="kadunda"] .kQuickBtn { outline: 1px solid currentColor; }
+  body[data-app-mode="kadunda"] .kStatus,
+  body[data-app-mode="kadunda"] .kTicker { opacity: 1; }
+}
+@media (forced-colors: active) {
+  body[data-app-mode="kadunda"] .kLed,
+  body[data-app-mode="kadunda"] .kBootBar span { forced-color-adjust: none; }
 }

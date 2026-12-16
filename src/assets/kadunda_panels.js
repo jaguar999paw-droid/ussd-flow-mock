@@ -56,6 +56,7 @@ function kPanelBody(html, opts) {
   render({ content: '', dataset: null, status: 'options' });
   const c = document.querySelector('.content');
   if (!c) return;
+  c.classList.remove('kWallClear');
   c.classList.add('kPanel');
   c.innerHTML = html;
   c.scrollTop = 0;
@@ -118,30 +119,30 @@ function kBootStart() {
   const el = document.createElement('div');
   el.id = 'kBoot';
   el.className = 'kBoot';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-label', 'KDN is starting up');
   el.innerHTML = `
+    <div class="kBootBios" aria-hidden="true"><span>KDN BIOS v2.1</span><span>512 MB · OK</span></div>
     <div class="kBootScan" aria-hidden="true"></div>
-    <img class="kBootLogo" src="${({ sunset: 'assets/img/wall-sunset.jpg', city: 'assets/img/wall-city.jpg', lakeside: 'assets/img/wall-lakeside.jpg', rain: 'assets/img/wall-rain.jpg', heli: 'assets/img/wall-heli.jpg', guard: 'assets/img/wall-guard.jpg', mono: 'assets/img/wall-mono.jpg' })[K.ui.wall] || 'assets/img/wall-sunset.jpg'}" alt="KADUNDA">
+    <img class="kBootLogo" src="assets/img/art-logo.png" alt="KADUNDA logo">
     <div class="kBootName">KADUNDA</div>
-    <div class="kBootOs">OS ${kHtmlEsc(K.ui.build)} · ${kHtmlEsc(K.ui.theme)}</div>
-    <div class="kBootBar"><span></span></div>
-    <div class="kBootLog" id="kBootLog">checking SIM…</div>
-    <div class="kBootSkip">any key to skip</div>`;
+    <div class="kBootTag">connected, simply</div>
+    <div class="kBootOs">KDN OS ${kHtmlEsc(K.ui.build)} · ${kHtmlEsc(K.ui.theme)}</div>
+    <div class="kBootBar" role="progressbar" aria-label="Startup progress"><span></span></div>
+    <div class="kBootLog" id="kBootLog">POST · cpu ok</div>
+    <div class="kBootSkip">press any key to skip</div>`;
   display.appendChild(el);
   const lines = [
-    'checking SIM…',
-    'reading contacts…',
-    'tuning FM radio…',
-    'warming the screen…',
-    'loading Snake scores…',
-    'waking the battery…',
-    'syncing the clock…',
-    'ready.',
-    'booting up',
-    'initializing UI',
-    'preparing display',
-    'calibrating sensors',
-    'finalizing startup',
-    'system ready.',
+    'POST · cpu ok',
+    'memory 512 MB · ok',
+    'lcd backlight · ok',
+    'sim 1 · safaricom',
+    'radio · registered',
+    'audio codec · ok',
+    'mounting /home · ok',
+    'fm radio · standby',
+    'starting UI · ok',
+    'ready',
   ];
   let i = 0;
   K.bootLogTimer = setInterval(() => {
@@ -199,7 +200,7 @@ function kLockShow() {
       <div class="kLockDots" id="kLockDots"><i></i><i></i><i></i><i></i></div>
       <div class="kLockHint" id="kLockHint">Demo PIN 1234</div>
     </div>
-    <div class="kLockFoot">digits to type · OK to unlock</div>`;
+    <div class="kLockFoot"><b class="kLockBrand">KDN</b> · digits to type · OK to unlock</div>`;
   display.appendChild(el);
   kLockPaint();
 }
@@ -270,6 +271,7 @@ function kUnlock() {
   kBeep(880, 60);
   setTimeout(() => kBeep(1180, 90), 90);
   if (typeof displayHomeMenu === 'function') displayHomeMenu();
+  if (typeof kLedSync === 'function') kLedSync();
   kSaverReset();
 }
 
@@ -296,6 +298,9 @@ function kHomePageShow() {
   const content = document.querySelector('.content');
   if (!content) return;
   content.classList.remove('kPanel');
+  // Let the live wallpaper show through: the standby screen is a clear
+  // layer, not an opaque container stuck over the photo.
+  content.classList.add('kWallClear');
   const old = document.getElementById('kHomePage');
   if (old) old.remove();
 
@@ -327,21 +332,22 @@ function kHomePageShow() {
       </div>
       <span class="kHomeChip kHomeUnread">✉ ${kUnread()}</span>
     </div>
-    <div class="kHomeClockWrap">
+    <div class="kHomeClockBlock">
       <div class="kHomeClock">${kClockString(new Date())}</div>
-      <div class="kHomeCarrier">KDN · Safaricom · ${now ? 'playing' : 'quiet'}</div>
+      <div class="kHomeCarrier">KDN · SAFARICOM · ${now ? 'NOW PLAYING' : 'FM 98.4 · KDN FM'}</div>
     </div>
-    <button class="kHomeNow" type="button" data-khome="${now ? 'music' : 'movies'}">
+    <button class="kHomeNow" type="button" data-khome="${now ? 'music' : 'movies'}" aria-label="${now ? 'Now playing: ' + kHtmlEsc(now.name) : 'Open the movie bucket'}">
       <img class="kHomeNowArt" src="${kHtmlEsc(poster)}" alt="">
       <span class="kHomeNowText">
         <i>${now ? 'NOW PLAYING' : 'TONIGHT'}</i>
         <b>${kHtmlEsc(now ? now.name : (feature ? feature.title : 'Movie Bucket'))}</b>
       </span>
+      ${now ? '<span class="kEq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' : ''}
       <span class="kHomeNowGo" aria-hidden="true">›</span>
     </button>
     <div class="kHomeDockRow">
-      ${dock.map(([id, icon, label]) => `<button class="kQuickBtn${id === 'apps' ? ' primary' : ''}" type="button" data-khome="${id}">
-        <span class="kQuickIcon">${icon}</span>
+      ${dock.map(([id, icon, label]) => `<button class="kQuickBtn${id === 'apps' ? ' primary' : ''}" type="button" data-khome="${id}" aria-label="${label}">
+        <span class="kQuickIcon" aria-hidden="true">${icon}</span>
         <span class="kQuickText"><b>${label}</b></span>
       </button>`).join('')}
     </div>
@@ -452,6 +458,7 @@ function kLauncherShow() {
   if (document.getElementById('kLauncher')) return;
   K.launcherIndex = 0;
   content.classList.remove('kPanel');
+  content.classList.remove('kWallClear');
   const el = document.createElement('div');
   el.id = 'kLauncher';
   el.className = 'kLauncher';
@@ -513,6 +520,14 @@ function kPaintHome() {
   if (date) date.textContent = kDateString(new Date());
   const unread = document.querySelector('.kHomeUnread');
   if (unread) unread.textContent = `✉ ${kUnread()}`;
+  kLedSync();
+}
+
+// The red body LED mirrors unread messages, like a real feature phone's
+// missed-event lamp. Green (power) and blue (network) are pure CSS.
+function kLedSync() {
+  const led = document.getElementById('kLedNotify');
+  if (led) led.classList.toggle('on', kUnread() > 0);
 }
 
 // --------------------------------------------------------------- music app
@@ -1622,7 +1637,7 @@ function kpHighlight(act) {
   if (el) el.scrollIntoView({ block: 'nearest' });
 }
 
-// Toggle the app grid from the middle nav-pad button (or the keyboard
+// Toggle the app grid from the Apps nav-pad button (or the keyboard
 // AppMenu key). From a panel we return Home first so layers never stack.
 function kAppsToggle() {
   kBeep(1200, 20);
@@ -1759,9 +1774,9 @@ function kPanelClick(e) {
 
   if (K.stage) return false;
 
-  // Middle nav-pad button (rounded square between the arrows) toggles
-  // the app grid. Handled here because this capture handler runs before
-  // the button's own listener; stopPropagation keeps it single-shot.
+  // Apps nav-pad button toggles the app grid. Handled here because this
+  // capture handler runs before the button's own listener; stopPropagation
+  // keeps it single-shot.
   if (e.target.closest('.btn[data-key="apps"]')) {
     e.preventDefault();
     e.stopPropagation();
@@ -1870,6 +1885,48 @@ function displayRingtones() { kRingtonesOpen(); }
 function displayTailnet() { kTailnetPanel(); }
 function displayAbout() { kAboutPanel(); }
 function displaySecretCodes() { kSecretPanel(); }
+
+// ------------------------------------------------------- single-key flash
+// Only the control the user presses animates: a short .kPressed pulse drives
+// the CSS kKeyTap glow (buttons have no constant ambient animation). Physical
+// keyboard presses flash their matching on-screen key too.
+function kPulseControl(el) {
+  if (!el || el.classList.contains('disabled')) return;
+  el.classList.remove('kPressed');
+  void el.offsetWidth;
+  el.classList.add('kPressed');
+  clearTimeout(el._kPressTimer);
+  el._kPressTimer = setTimeout(() => el.classList.remove('kPressed'), 280);
+}
+(function kPulseBind() {
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('.btn, .sym, .act') : null;
+    if (el) kPulseControl(el);
+  }, true);
+  document.addEventListener('click', (e) => {
+    // Keyboard / assistive activation fires click with detail 0.
+    if (e.detail !== 0) return;
+    const el = e.target && e.target.closest ? e.target.closest('.btn, .sym, .act') : null;
+    if (el) kPulseControl(el);
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || document.body.getAttribute('data-app-mode') !== 'kadunda') return;
+    let sel = null;
+    if (/^[0-9]$/.test(e.key)) sel = `.numPad .btn[data-key="${e.key}"]`;
+    else if (e.key === 'Enter') sel = '.navPad .btn[data-key="ok"]';
+    else if (e.key === 'Escape') sel = '.navPad .btn[data-key="back"]';
+    else if (e.key === 'Backspace') sel = '.act[data-action="del"]';
+    else if (e.key === 'Delete') sel = '.act[data-action="clear"]';
+    else if (e.key === 'ArrowUp') sel = '.navPad .btn[data-key="up"]';
+    else if (e.key === 'ArrowDown') sel = '.navPad .btn[data-key="down"]';
+    else if (e.key === 'ArrowLeft') sel = '.navPad .btn[data-key="left"]';
+    else if (e.key === 'ArrowRight') sel = '.navPad .btn[data-key="right"]';
+    else if (e.key === '*') sel = '.numPad .btn[data-key="*"]';
+    else if (e.key === '#') sel = '.numPad .btn[data-key="#"]';
+    const el = sel ? document.querySelector(sel) : null;
+    if (el) kPulseControl(el);
+  }, true);
+})();
 
 // Boot the phone once the engine and retro layer are ready.
 (function kPanelsBootHook() {
