@@ -15,7 +15,7 @@
 
 set -u
 
-PROJECT_DIR="/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock"
+PROJECT_DIR="$HOME/ussd-flow-mock"
 PORT=8080
 TS_SOCK="/var/run/tailscale/tailscaled.sock"
 

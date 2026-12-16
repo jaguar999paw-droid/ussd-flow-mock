@@ -13,7 +13,9 @@ This fork adds a **streamlined payment methodology**: fewer levels, payment shor
 There is no build step and no npm install required for the app itself.
 
 ```bash
-# from the project root
+# on the phone the project lives inside Termux home:
+cd ~/ussd-flow-mock
+# from the project root, serve src/:
 cd src
 python3 -m http.server 8080
 ```

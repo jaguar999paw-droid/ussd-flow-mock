@@ -315,7 +315,7 @@ Six photos the owner dropped into `src/assets/` were inspected, resized
 ## 11. How to run
 
 ```bash
-cd /storage/emulated/0/FOURTH-YEAR/ussd-flow-mock
+cd ~/ussd-flow-mock
 ./start.sh                     # http://127.0.0.1:8080
 # or
 python3 -m http.server 8080

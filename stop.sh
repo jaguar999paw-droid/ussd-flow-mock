@@ -4,7 +4,7 @@
 # Stops the Python HTTP server
 # ============================================
 
-PROJECT_DIR="/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock"
+PROJECT_DIR="$HOME/ussd-flow-mock"
 PORT=8080
 
 RED='\033[0;31m'

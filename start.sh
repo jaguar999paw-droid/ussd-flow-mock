@@ -6,7 +6,7 @@
 
 set -e
 
-PROJECT_DIR="/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock"
+PROJECT_DIR="$HOME/ussd-flow-mock"
 SRC_DIR="$PROJECT_DIR/src"
 PORT=8080
 

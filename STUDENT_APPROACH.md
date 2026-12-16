@@ -3,7 +3,7 @@
 **Course:** ACSC 477 — Assignment & Presentations  
 **Student:** [Your Name / Reg No.]  
 **Date:** December 2026  
-**Repository:** `/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock`  
+**Repository:** `~/ussd-flow-mock`  
 **Live Demo:** `http://127.0.0.1:8080` (run `python3 -m http.server 8080` in `src/`)
 
 ---
@@ -345,7 +345,7 @@ function getLastInput() { return lastUserInput }
 
 ### Start Live Server
 ```bash
-cd /storage/emulated/0/FOURTH-YEAR/ussd-flow-mock/src
+cd ~/ussd-flow-mock/src
 python3 -m http.server 8080
 # Open http://127.0.0.1:8080 or http://<your-ip>:8080
 ```
@@ -353,7 +353,7 @@ python3 -m http.server 8080
 ### Or Open Directly (No Server Needed)
 ```bash
 # Android: Open in Chrome/Firefox
-/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock/src/index.html
+~/ussd-flow-mock/src/index.html
 ```
 
 ### Key Files to Edit
@@ -432,5 +432,5 @@ Edit `src/index.html` line 76:
 ---
 
 **End of Document**  
-*This document lives at `/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock/STUDENT_APPROACH.md`*  
+*This document lives at `~/ussd-flow-mock/STUDENT_APPROACH.md`*  
 *Update as you progress — commit to git for version history.*

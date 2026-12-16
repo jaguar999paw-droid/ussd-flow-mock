@@ -3,7 +3,7 @@
 **Project:** USSD UX Enhancement Layer — ACSC 477 Assignment  
 **Date:** December 2026  
 **Version:** 1.0  
-**Location:** `/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock/RESEARCH_USSD_DEEP_DIVE.md`
+**Location:** `~/ussd-flow-mock/RESEARCH_USSD_DEEP_DIVE.md`
 
 ---
 
@@ -672,5 +672,5 @@ interface ResumeToken {
 ---
 
 **End of Research Document**  
-*Location: `/storage/emulated/0/FOURTH-YEAR/ussd-flow-mock/RESEARCH_USSD_DEEP_DIVE.md`*  
+*Location: `~/ussd-flow-mock/RESEARCH_USSD_DEEP_DIVE.md`*  
 *Update as research evolves. Commit to git for version history.*

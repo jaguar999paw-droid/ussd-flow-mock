@@ -79,7 +79,7 @@ left untouched.
 ## 4. Operating it
 
 ```bash
-cd /storage/emulated/0/FOURTH-YEAR/ussd-flow-mock
+cd ~/ussd-flow-mock
 
 bash funnel.sh            # start server + daemon + funnel
 bash funnel.sh status     # show funnel config
