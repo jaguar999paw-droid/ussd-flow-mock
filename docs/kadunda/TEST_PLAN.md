@@ -26,7 +26,7 @@ Expected at the time of writing:
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 149 passed, 0 failed |
+| kadunda | 159 passed, 0 failed |
 | keyboard | 50 passed, 0 failed |
 
 The two former security failures (`favourite amounts are integers only` and
@@ -46,6 +46,11 @@ twelve local JPEG/PNG assets are checked for existence and non-trivial size.
 pages, the keypad swap, `5` cycling j → k → l in free text, literal digits in
 PIN/amount/phone fields, QWERTY letters/shift/layout/backspace/send, local
 persistence, and KADUNDA composer integration (on-screen and physical keys).
+
+The kadunda suite also checks the contextual OK label on the lock screen, app
+grid and panels, verifies the short speech script for each state, and stubs a
+`window.__termuxTts` bridge to confirm hold-to-speak reaches Termux:API without
+a network call. Real device voices remain a manual item below.
 
 ## 2. Manual — single device
 
@@ -153,6 +158,16 @@ Android phone browser.
 | 64 | KADUNDA → Messages → open a thread → **Reply** | T9 digits multi-tap into the composer; switching to QWERTY types directly; `↵` sends the composed text |
 | 65 | Use a physical keyboard | Digits multi-tap only in legacy free text/composer; in QWERTY they are literal; letters are always typed directly |
 
+### Contextual OK and hold-to-speak (KADUNDA)
+
+| # | Step | Expected |
+| --- | --- | --- |
+| 66 | Watch the word under the middle nav key while booting, unlocking, opening Apps, entering a panel and typing a USSD value | It reads Skip → Unlock → Open → Select → Send; Enter/physical OK performs the named action |
+| 67 | Press and hold OK for about a second on the Home Page | A toast says the screen is being read and the hint switches to Stop; device speech synthesis voices the visible text |
+| 68 | Hold OK again (or press OK once while it is speaking) | Speech stops, the pulse ends and the hint returns to the current action; no menu item is chosen by the release |
+| 69 | In a Termux wrapper that defines `window.__termuxTts(text)` | The toast says "Speaking via Termux:API" and `termux-tts-speak` voices the same short script |
+| 70 | With speech off, hold OK on the lock screen and on a panel | The spoken script matches that screen (PIN prompt or panel label) and is short, not the whole DOM |
+
 ## 3. Tailnet / multi-device
 
 Requires the server plus Tailscale Funnel (see `DEPLOYMENT_TAILSCALE_FUNNEL.md`).
@@ -172,7 +187,9 @@ Requires the server plus Tailscale Funnel (see `DEPLOYMENT_TAILSCALE_FUNNEL.md`)
 8. Send an SMS on A; confirm B's inbox is unchanged (no shared backend).
 9. Toggle the keyboard mode on A only; reload both devices and confirm A keeps
    its choice while B keeps its own (mode lives in per-device `localStorage`).
-10. Record results:
+10. Hold OK on A: a voice reads A's screen. Confirm B is silent and unaffected;
+    speech runs entirely in the browser and nothing is sent over the Funnel.
+11. Record results:
 
 | Field | A | B |
 | --- | --- | --- |
@@ -183,6 +200,8 @@ Requires the server plus Tailscale Funnel (see `DEPLOYMENT_TAILSCALE_FUNNEL.md`)
 | Vibration works | | |
 | Snake playable | | |
 | Keyboard mode remembered | | |
+| OK label matches screen | | |
+| Hold-to-speak voice (if supported) | | |
 | Notes | | |
 
 Expected: both devices are independent, local-only copies of the same build.
@@ -200,3 +219,5 @@ Nothing is synchronised — that is by design for this prototype.
 - [ ] Torch, screensaver and Snake can all be exited without a stuck overlay.
 - [ ] Keyboard-only operation is possible end to end.
 - [ ] The mode switch swaps the keypad area on all three pages; T9 `5` cycles j/k/l in free text only.
+- [ ] OK's hint matches the current screen and a held OK does not double-confirm.
+- [ ] Hold-to-speak either voices the screen or reports plainly that speech is unavailable.

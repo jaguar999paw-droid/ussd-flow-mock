@@ -558,15 +558,36 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   font-weight: 700;
 }
 .navPad .btn.okBig {
-  padding: 12px 0;
-  font-size: calc(2.2rem * var(--font-mult));
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 2px;
   font-weight: 800;
-  letter-spacing: 0.08em;
   border-radius: 12px;
   color: #f4fff7;
   border-top-color: #7de0a4;
   text-shadow: 0 0 10px rgba(120, 255, 170, 0.55), 0 2px 2px rgba(0, 0, 0, 0.5);
 }
+.navPad .btn.okBig .okWord {
+  font-size: calc(1.9rem * var(--font-mult));
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+/* The OK button names its current action so the same physical key stays
+   useful on the boot screen, lock screen, launcher, panels and USSD screens. */
+.navPad .btn.okBig .okHint {
+  display: block;
+  max-width: 100%;
+  font-size: calc(0.46rem * var(--font-mult));
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.88;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.navPad .btn.okBig.speaking { animation: kOkSpeakPulse 900ms ease-in-out infinite; }
+@keyframes kOkSpeakPulse { 50% { filter: brightness(1.55); } }
 .navPad .btn.cancel { font-size: calc(1.05rem * var(--font-mult)); letter-spacing: 0.04em; }
 
 /* ---------- Cardinal launcher ---------- */
@@ -891,6 +912,7 @@ body.high-contrast[data-app-mode="kadunda"] .kBtn {
 }
 body.high-contrast[data-app-mode="kadunda"] .kBtn.primary { background: #0f0; color: #000; }
 body.high-contrast[data-app-mode="kadunda"] #kSnake { border-color: #0f0; }
+body.high-contrast[data-app-mode="kadunda"] .navPad .btn.okBig .okHint { opacity: 1; color: #0f0; }
 
 /* ---------- Compact layout ---------- */
 @media (max-height: 800px) {
@@ -901,6 +923,8 @@ body.high-contrast[data-app-mode="kadunda"] #kSnake { border-color: #0f0; }
   .kTile .kIcon { font-size: 14px; }
   .kLauncherFoot { font-size: 7px; }
   .kRowLR .btn { padding: 6px 0; }
+  .navPad .btn.okBig { padding: 4px 2px; }
+  .navPad .btn.okBig .okWord { font-size: calc(1.45rem * var(--font-mult)); }
   .navPad .btn.appskey { width: auto; }
 }
 

@@ -392,3 +392,30 @@ no network calls, no `eval`, no inline style/script, `connect-src 'none'`.
 Mode is per-device local state, so two tailnet users can test independently
 without sync. Suites: interaction 48/48 · security 33/33 · smoke 19 branches
 `crash=false` · kadunda 149/149 · keyboard **50/50**.
+
+---
+
+## 14. 2026-12-18 — contextual OK and hold-to-speak
+
+**Before this pass:** the middle nav-pad key always said just `OK`, so its
+meaning changed silently between Skip, Unlock, Open, Select and Send. There was
+no hands-free way to hear a screen, and no link to Android's speech or Termux
+APIs.
+
+**After this pass:**
+
+| Area | Change |
+| --- | --- |
+| `src/kadunda.html` | The OK key now has an `OK` word plus a live `#kOkHint` label and a title/aria-label explaining tap vs hold. |
+| `src/assets/kadunda.css` | Two-line OK key layout, compact-screen sizing, high-contrast hint, and a pulse while speech is active. |
+| `src/assets/kadunda_panels.js` | `kOkActionLabel()`/`kPaintOk()` name the current action on boot, lock, power wake, launcher, home, panels, stages and USSD screens; `kSpeechText()` builds a short deterministic script; `kSpeakScreen()` reads it with browser `speechSynthesis` or an optional `window.__termuxTts` bridge for `termux-tts-speak`. Exposed as `window.__kadundaSpeak` and `__kadundaPanels.{okLabel,speak,speechText,stopSpeech}`. |
+| `src/assets/kadunda_flow.js` | `kPaintOk()` is repainted from the status tick and immediately on stage/saver transitions; held OK clicks are swallowed so they do not also confirm. |
+| `src/assets/main.js` | Long-press OK is bound to the speak hook and `consumeHold` is exposed through `window.__keyboard` so KADUNDA's capture handlers can suppress the follow-up click. |
+| `src/sw.js` | Cache bumped `kdn-v6` → `kdn-v7` for the changed shell assets. |
+| `tests/kadunda.test.js` | Ten new assertions for the hint states, speech text and the Termux TTS bridge; suite is now **159/159**. |
+
+Browser speech needs no permission and no network, so strict CSP still holds:
+no inline script/style, no `eval`, `connect-src 'none'`. A Termux wrapper can
+provide `window.__termuxTts(text)` to call `termux-tts-speak` without changing
+the page. Suites: interaction 48/48 · security 33/33 · smoke 19 branches
+`crash=false` · kadunda 159/159 · keyboard 50/50.

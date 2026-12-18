@@ -571,6 +571,7 @@ window.__keyboard = {
   backspace: kbBackspace,
   clear: kbClear,
   send: kbSend,
+  consumeHold: consumeHold,
 };
 
 function haptic(ms = 8) {
@@ -1423,13 +1424,17 @@ function bindUI() {
     btn.addEventListener('click', () => setKeyboardMode(btn.getAttribute('data-kb-mode')));
   });
 
-  // Long-press: 0 → '+', Del → clear all, * → help
+  // Long-press: 0 → '+', Del → clear all, * → help, OK → speak screen
   const zero = document.querySelector('.numPad .btn[data-key="0"]');
   bindHold(zero, () => kbInsert('+'));
   const starKey = document.querySelector('.numPad .btn[data-key="*"]');
   bindHold(starKey, () => shortcutHelp());
   const delBtn = document.querySelector('.actionsPad [data-action="del"]');
   bindHold(delBtn, () => kbClear());
+  const okBtn = document.querySelector('.navPad .btn[data-key="ok"]');
+  bindHold(okBtn, () => {
+    if (typeof window.__kadundaSpeak === 'function') window.__kadundaSpeak();
+  });
 
   // Symbol strip (+, −, ., /, @, _, *, #)
   document.querySelectorAll('.symbolPad .sym').forEach((key) => {

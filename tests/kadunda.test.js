@@ -426,7 +426,7 @@ function typePin(dom, pin) {
   check('messages panel is honest about SMS import', /data-pact="import"/.test(panelsJs) && /SMS inbox is not web-readable/.test(panelsJs));
   check('device panel exposes sensors and imports', /function kDevicePanel/.test(panelsJs) && /data-pact="d:motion"/.test(panelsJs) && /data-pact="d:geo"/.test(panelsJs));
   check('tool list includes device import', /id: 'device', icon: '⬇'/.test(panelsJs));
-  check('service worker cache bumped for shell edits', /CACHE = 'kdn-v6'/.test(fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8')));
+  check('service worker cache bumped for shell edits', /CACHE = 'kdn-v7'/.test(fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8')));
 
   dom.window.kPanelHome();
   dom.window.displayTools();
@@ -449,6 +449,33 @@ function typePin(dom, pin) {
   check('torch graphic and status render', !!dom.window.document.querySelector('.kTorchBeam') && !!dom.window.document.getElementById('kTorchSub'));
   dom.window.kTorchClose();
   check('torch closes cleanly', !dom.window.document.getElementById('kTorch'));
+  dom.window.kPanelHome();
+
+  console.log('\n=== KADUNDA: contextual OK and hold-to-speak ===');
+  check('OK button exposes an action hint', !!dom.window.document.getElementById('kOkHint'));
+  dom.window.__kadundaPanels.lock();
+  dom.window.kPaintStatus();
+  check('OK says Unlock on the lock screen', dom.window.document.getElementById('kOkHint').textContent === 'Unlock');
+  check('speech text covers the lock screen', /locked/i.test(dom.window.__kadundaPanels.speechText()));
+  dom.window.__kadundaPanels.unlock('1234');
+  await sleep(20);
+  dom.window.__kadundaPanels.apps();
+  dom.window.kPaintStatus();
+  check('OK says Open in the app grid', dom.window.document.getElementById('kOkHint').textContent === 'Open');
+  check('speech text names the selected app', /App grid/.test(dom.window.__kadundaPanels.speechText()));
+  dom.window.displayTools();
+  await sleep(20);
+  dom.window.kPaintStatus();
+  check('OK says Select inside a panel', dom.window.document.getElementById('kOkHint').textContent === 'Select');
+  check('speech text uses the panel label', /Tools/i.test(dom.window.__kadundaPanels.speechText()));
+  let spoken = null;
+  dom.window.__termuxTts = (text) => { spoken = text; };
+  dom.window.__kadundaPanels.speak();
+  check('hold-to-speak reaches a Termux TTS bridge', typeof spoken === 'string' && spoken.length > 0, String(spoken));
+  check('speaking flips the OK hint to Stop', dom.window.document.getElementById('kOkHint').textContent === 'Stop');
+  dom.window.__kadundaPanels.stopSpeech();
+  check('speech can be stopped from the same key', dom.window.document.getElementById('kOkHint').textContent !== 'Stop');
+  delete dom.window.__termuxTts;
   dom.window.kPanelHome();
 
   console.log(`\n=== KADUNDA RESULT: ${pass} passed, ${fail} failed ===`);

@@ -131,3 +131,24 @@ KADUNDA's chat composer typed outside the engine's buffer and hooks.
 - CSP remains strict (`connect-src 'none'`), with no inline style/script and no
   network calls. Keyboard mode is local per-device state, suitable for
   independent two-device tailnet testing.
+
+---
+
+## 7️⃣ 2026-12-18 update — OK button + Android/Termux speech
+
+**Before:** the centre nav key was a fixed `OK` legend; its action changed by
+screen without warning, and there was no accessible audio output.
+
+**After:**
+
+- `kadunda.html` / `kadunda.css`: OK is now a two-line key — `OK` plus a live
+  action word (`Skip`, `Unlock`, `Open`, `Select`, `Send`, `Choose`, `Answer`,
+  `Stop`, …) — with a discoverable hold hint and a pulse while speaking.
+- `kadunda_panels.js`: `kPaintOk()` follows every screen change; `kSpeechText()`
+  extracts a short script from the visible screen; `kSpeakScreen()` reads it via
+  browser `speechSynthesis` and accepts an optional `window.__termuxTts(text)`
+  bridge that can call `termux-tts-speak`.
+- `main.js` / `kadunda_flow.js`: long-press OK triggers speech and the resulting
+  click is suppressed so a read does not also confirm/send.
+- `sw.js`: `kdn-v6` → `kdn-v7`. `tests/kadunda.test.js` gains ten assertions
+  (159 total). Still offline, still `connect-src 'none'`, no new permissions.

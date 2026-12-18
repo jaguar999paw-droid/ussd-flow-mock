@@ -65,7 +65,7 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
   export, and a Device tool that reads exposed read-only facts plus Motion /
   Location sensors with permission. No file is read silently, nothing is
   uploaded (`connect-src 'none'`).
-- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v6`)
+- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v7`)
   precaches the shell and images cache-first, and a web app manifest makes
   KDN addable to a home screen. Registration is an external script
   (`assets/kadunda_pwa.js`); CSP gained `manifest-src 'self'` and
@@ -78,6 +78,12 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
   phone and account fields keep one-press literal digits. QWERTY offers letters,
   shift, `#123` symbols, backspace, space and send. The choice persists locally
   in `ussd_access_v1`; physical letters always type directly.
+- The centre **OK** key names its current action on every screen (`Skip`,
+  `Unlock`, `Open`, `Select`, `Send`, `Choose`, `Answer`, `Stop`). Holding it
+  reads the visible screen aloud with browser `speechSynthesis` — no permission
+  and no network — and an optional `window.__termuxTts(text)` bridge can route
+  the same text through Termux:API's `termux-tts-speak`. The hold suppresses the
+  follow-up click, so listening never also confirms a menu or sends a message.
 
 ## Tailnet / multi-device reality
 
@@ -129,7 +135,7 @@ From `tests/` (`npm test`):
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 149 passed, 0 failed |
+| kadunda | 159 passed, 0 failed |
 | keyboard | 50 passed, 0 failed |
 
 The security suite includes tampered-storage checks; both former failures
@@ -152,7 +158,8 @@ bash funnel.sh                  # also expose via Tailscale Funnel
 The KADUNDA milestone is committed on branch `develop` (checkpoint
 `e9d15cf`, tagged `kadunda-v4`, pushed to the `fork` remote
 `github.com/jaguar999paw-droid/ussd-flow-mock`); the dual-keyboard pass is
-included in the latest `develop` commit. Shared engine files were modified
+included in the latest `develop` commit, and the contextual-OK / hold-to-speak
+pass is staged on top of it. Shared engine files were modified
 with KADUNDA kept behind `data-app-mode="kadunda"`. The only deployment is
 the operator's own static server + tailnet Funnel — the site is served
 straight from `src/`, so landing a change is: edit files in `src/`, and the

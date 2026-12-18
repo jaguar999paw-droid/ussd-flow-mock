@@ -60,6 +60,7 @@ function kPanelBody(html, opts) {
   c.classList.add('kPanel');
   c.innerHTML = html;
   c.scrollTop = 0;
+  if (typeof kPaintOk === 'function') kPaintOk();
 }
 
 function kPanelCleanup() {
@@ -110,6 +111,7 @@ function kBootStart() {
   if (!K.ui) kUiLoad();
   K.boot = true;
   K.locked = false;
+  if (typeof kPaintOk === 'function') kPaintOk();
   kPanelCleanup();
   K.panels = [];
   const display = document.querySelector('.display');
@@ -177,11 +179,13 @@ function kBootDone() {
     setTimeout(() => el.remove(), 280);
   }
   K.boot = false;
+  if (typeof kPaintOk === 'function') kPaintOk();
   kLockShow();
 }
 
 function kLockShow() {
   K.locked = true;
+  if (typeof kPaintOk === 'function') kPaintOk();
   K.pinBuf = '';
   K.pinTries = K.pinTries || 0;
   const display = document.querySelector('.display');
@@ -261,6 +265,7 @@ function kLockCheck() {
 
 function kUnlock() {
   K.locked = false;
+  if (typeof kPaintOk === 'function') kPaintOk();
   K.pinTries = 0;
   const el = document.getElementById('kLock');
   if (el) {
@@ -363,6 +368,7 @@ function kHomePageShow() {
   content.appendChild(el);
   K.homeIndex = 0;
   kHomePagePaint();
+  if (typeof kPaintOk === 'function') kPaintOk();
 }
 
 function kHomeActions() {
@@ -511,6 +517,7 @@ function kLauncherShow() {
   });
   content.appendChild(el);
   kLauncherPaint();
+  if (typeof kPaintOk === 'function') kPaintOk();
 }
 
 function kPaintHome() {
@@ -1888,6 +1895,138 @@ function kAppsToggle() {
   kSaverReset();
 }
 
+// ------------------------------------------- OK button + screen reader
+
+// One physical key, many meanings. The small label under OK names what a tap
+// will do right now: Skip on boot, Unlock on the lock screen, Open in the app
+// grid, Select in a panel, Send on a USSD input screen. Holding the same key
+// reads the screen aloud instead of confirming it.
+function kOkActionLabel() {
+  // Use state flags, not the fading overlay node: removing the lock animation
+  // takes a moment and the hint should already describe the next screen.
+  if (K.boot) return 'Skip';
+  if (K.locked) return 'Unlock';
+  if (document.getElementById('kPower')) return 'Power';
+  if (K.saverActive) return 'Wake';
+  if (document.getElementById('kLauncher')) return 'Open';
+  if (document.getElementById('kHomePage')) return 'Select';
+  if (K.panels.length) {
+    const hint = K.panelHint || '';
+    if (/show|url/i.test(hint)) return 'Show';
+    if (/run/i.test(hint)) return 'Run';
+    if (/copy/i.test(hint)) return 'Copy';
+    if (/dial|call/i.test(hint)) return 'Call';
+    if (/reset|start/i.test(hint)) return 'Start';
+    return 'Select';
+  }
+  if (K.stage) {
+    if (K.stage === 'call') return (K.call && K.call.incoming && !K.call.connected) ? 'Answer' : 'End';
+    if (K.stage === 'alarm') return 'Stop';
+    if (K.stage === 'snake' && K.snake && K.snake.alive) return 'Pause';
+    return 'Action';
+  }
+  if (typeof window.__ussd === 'function') {
+    const status = window.__ussd().status;
+    if (status === 'input') return 'Send';
+    if (status === 'options') return 'Choose';
+    if (status === 'transition') return 'Wait';
+  }
+  return 'OK';
+}
+
+function kPaintOk() {
+  const btn = document.querySelector('.navPad .btn[data-key="ok"]');
+  if (!btn) return;
+  const hint = document.getElementById('kOkHint');
+  const label = K.speaking ? 'Stop' : kOkActionLabel();
+  if (hint && hint.textContent !== label) hint.textContent = label;
+  btn.setAttribute('aria-label', 'OK ' + label + ' — tap to confirm, hold to speak this screen');
+  btn.classList.toggle('speaking', !!K.speaking);
+}
+
+// Keep the spoken text short and deterministic: the interesting words are on
+// the visible screen, and speech should never read decorative chrome.
+function kSpeechText() {
+  const clean = (node) => node ? String(node.textContent || '').replace(/\s+/g, ' ').trim() : '';
+  const $ = (sel) => document.querySelector(sel);
+  let text = '';
+
+  if (K.boot) {
+    text = 'KADUNDA is starting up. ' + clean($('#kBootLog'));
+  } else if (K.locked) {
+    text = 'KADUNDA is locked. Enter the four digit PIN. ' + clean($('#kLockMsg'));
+  } else if (document.getElementById('kPower')) {
+    text = 'KADUNDA is switched off. Press OK to power on.';
+  } else if (K.saverActive || $('.kSaver')) {
+    text = 'Screen saver is active. Press any key to wake KADUNDA.';
+  } else if (document.getElementById('kLauncher')) {
+    const sel = clean($('#kLauncher .kTile.sel .kName'));
+    text = 'App grid. ' + (sel ? sel + ' selected. ' : '') + 'Use the arrows to move and OK to open.';
+  } else if (document.getElementById('kHomePage')) {
+    text = clean($('#kHomePage'));
+  } else if (K.panels.length) {
+    const panel = K.panels[K.panels.length - 1];
+    text = String(panel.label || '').replace(/_/g, ' ') + '. ' + (clean($('.content.kPanel')) || clean($('.kpHint')));
+  } else if (K.stage) {
+    text = 'KADUNDA ' + String(K.stage).replace(/_/g, ' ') + '. ' + clean($('.kStage'));
+  } else {
+    text = clean($('.content'));
+    if (typeof window.__ussd === 'function') {
+      const status = window.__ussd().status;
+      if (status === 'input') text = 'Enter a value. ' + text;
+      else if (status === 'options') text = 'Menu. ' + text;
+    }
+  }
+  return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 280);
+}
+
+function kSpeechStop() {
+  K.speaking = false;
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  } catch (e) { /* engine may be absent */ }
+  kPaintOk();
+}
+
+// Browser speech synthesis needs no permission and no network, so it fits the
+// strict CSP. A Termux wrapper can provide window.__termuxTts to route the very
+// same text through `termux-tts-speak` instead.
+function kSpeakScreen() {
+  if (K.speaking) { kSpeechStop(); showToast('Speech stopped'); return; }
+  const text = kSpeechText();
+  if (!text) { showToast('Nothing to speak here'); return; }
+
+  if (typeof window.__termuxTts === 'function') {
+    try {
+      window.__termuxTts(text);
+      K.speaking = true;
+      kPaintOk();
+      setTimeout(() => { K.speaking = false; kPaintOk(); }, 4000);
+      showToast('Speaking via Termux:API');
+      return;
+    } catch (e) { /* fall through to browser speech */ }
+  }
+
+  if ('speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function') {
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new window.SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-KE';
+      utterance.rate = 1;
+      utterance.onend = utterance.onerror = () => { K.speaking = false; kPaintOk(); };
+      window.speechSynthesis.speak(utterance);
+      K.speaking = true;
+      kPaintOk();
+      showToast('Reading this screen');
+      return;
+    } catch (e) { /* unsupported engine */ }
+  }
+  showToast('Speech not available on this device');
+}
+
+window.__kadundaSpeak = kSpeakScreen;
+window.__kadundaSpeechText = kSpeechText;
+
 // -------------------------------------------------------------- key router
 
 function kPanelKeyDown(e) {
@@ -1977,6 +2116,14 @@ function kPanelKeyDown(e) {
 }
 
 function kPanelClick(e) {
+  // A held OK already spoke the screen; swallow the click that follows.
+  const okHold = e.target.closest('.btn[data-key="ok"]');
+  if (okHold && window.__keyboard && window.__keyboard.consumeHold(okHold)) {
+    e.preventDefault();
+    e.stopPropagation();
+    return true;
+  }
+
   if (K.boot) {
     e.preventDefault();
     e.stopPropagation();
@@ -2199,4 +2346,8 @@ window.__kadundaPanels = {
   isLocked: () => K.locked,
   isBooting: () => K.boot,
   isHome: () => !!document.getElementById('kHomePage'),
+  okLabel: kOkActionLabel,
+  speak: kSpeakScreen,
+  speechText: kSpeechText,
+  stopSpeech: kSpeechStop,
 };

@@ -32,6 +32,7 @@ const K = {
   locked: false,
   pinBuf: '',
   dialer: '',
+  speaking: false,
 };
 
 function kLoad() {
@@ -1162,6 +1163,7 @@ function kPaintStatus() {
     const mark = { general: '', silent: ' ✕', meeting: ' •', outdoor: ' ▸' }[K.ui.profile] || '';
     carrier.textContent = 'Safaricom' + mark;
   }
+  if (typeof kPaintOk === 'function') kPaintOk();
 }
 
 function kPaintTicker() {
@@ -1222,6 +1224,7 @@ function kSaverShow() {
   K.saverActive = true;
   kSaverPaint();
   K.saverInterval = setInterval(kSaverPaint, 1000);
+  if (typeof kPaintOk === 'function') kPaintOk();
 }
 
 function kSaverPaint() {
@@ -1240,6 +1243,7 @@ function kWake() {
   if (K.saverInterval) { clearInterval(K.saverInterval); K.saverInterval = null; }
   K.saverActive = false;
   kSaverReset();
+  if (typeof kPaintOk === 'function') kPaintOk();
 }
 
 // ---------------- Cardinal launcher ----------------
@@ -1365,6 +1369,7 @@ function kStageOpen(id, html, onMount) {
   el.innerHTML = html;
   content.appendChild(el);
   K.stage = id;
+  if (typeof kPaintOk === 'function') kPaintOk();
   if (typeof onMount === 'function') onMount(el);
   return el;
 }
@@ -1380,6 +1385,7 @@ function kStageClose(silent) {
   const torch = document.getElementById('kTorch');
   if (torch) torch.remove();
   K.stage = null;
+  if (typeof kPaintOk === 'function') kPaintOk();
   if (!silent) kSaverReset();
 }
 
@@ -2639,6 +2645,13 @@ function kBindRetroEvents() {
 
     const key = keyBtn.getAttribute('data-key');
     const action = keyBtn.getAttribute('data-action');
+
+    // A held OK already spoke the screen; do not also confirm on release.
+    if (key === 'ok' && window.__keyboard && window.__keyboard.consumeHold(keyBtn)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
 
     if (K.stage) {
       let mapped = key || action || '';
