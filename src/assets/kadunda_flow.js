@@ -1641,24 +1641,80 @@ function kTorchOpen() {
   const el = document.createElement('div');
   el.id = 'kTorch';
   el.className = 'kTorch';
-  el.innerHTML = '<div class="kTorchIcon">☀</div><div class="kTorchText">TORCH ON</div><div class="kTorchText">tap, * or end to switch off</div>';
+  el.innerHTML = '<div class="kTorchBeam" aria-hidden="true"></div>'
+    + '<div class="kTorchIcon" id="kTorchIcon">☀</div>'
+    + '<div class="kTorchText" id="kTorchLabel">TORCH ON</div>'
+    + '<div class="kTorchText kTorchSub" id="kTorchSub">lighting screen · checking real torch…</div>'
+    + '<div class="kTorchText kTorchHint">tap, * or End to switch off</div>';
   el.addEventListener('click', (e) => { e.preventDefault(); kTorchClose(); });
   display.appendChild(el);
   K.stage = 'torch';
   try {
     if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { K.wakeLock = l; }).catch(() => {});
   } catch (e) { /* ignore */ }
+  const lcd = document.querySelector('.lcd');
+  if (lcd) lcd.classList.add('torch-on');
   kBeep(1500, 50);
+  kTorchTryReal(true);
+}
+
+async function kTorchTryReal(on) {
+  // Real device torch: rear camera track + torch constraint (where supported).
+  // Needs secure context (HTTPS/localhost) + user permission. No network.
+  const sub = document.getElementById('kTorchSub');
+  const icon = document.getElementById('kTorchIcon');
+  const label = document.getElementById('kTorchLabel');
+  try {
+    if (!on) { kTorchReleaseTrack(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (sub) sub.textContent = 'screen torch only (camera API unavailable)';
+      return;
+    }
+    if (K.torchTrack) {
+      await K.torchTrack.applyConstraints({ advanced: [{ torch: true }] });
+      if (sub) sub.textContent = 'real phone torch is ON';
+      return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+    const track = stream.getVideoTracks()[0];
+    K.torchStream = stream;
+    K.torchTrack = track;
+    const caps = (track.getCapabilities && track.getCapabilities()) || {};
+    if (caps.torch) {
+      await track.applyConstraints({ advanced: [{ torch: true }] });
+      if (label) label.textContent = 'TORCH ON';
+      if (sub) sub.textContent = 'real phone torch is ON';
+      if (icon) icon.textContent = '🔦';
+      const el = document.getElementById('kTorch');
+      if (el) el.classList.add('real');
+    } else {
+      if (sub) sub.textContent = 'screen torch only (no torch on this camera)';
+      kTorchReleaseTrack();
+    }
+  } catch (e) {
+    if (sub) sub.textContent = 'screen torch only (permission/device unavailable)';
+    kTorchReleaseTrack();
+  }
+}
+
+function kTorchReleaseTrack() {
+  try { if (K.torchTrack) { K.torchTrack.stop(); } } catch (e) { /* ignore */ }
+  try { if (K.torchStream) { K.torchStream.getTracks().forEach((t) => { try { t.stop(); } catch (e2) {} }); } } catch (e) { /* ignore */ }
+  K.torchTrack = null;
+  K.torchStream = null;
 }
 
 function kTorchRelease() {
   if (K.wakeLock) { try { K.wakeLock.release(); } catch (e) { /* ignore */ } K.wakeLock = null; }
+  kTorchReleaseTrack();
 }
 
 function kTorchClose() {
   const el = document.getElementById('kTorch');
   if (el) el.remove();
   kTorchRelease();
+  const lcd = document.querySelector('.lcd');
+  if (lcd) lcd.classList.remove('torch-on');
   K.stage = null;
   kSaverReset();
   showToast('Torch off');

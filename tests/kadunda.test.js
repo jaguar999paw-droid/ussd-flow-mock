@@ -412,6 +412,45 @@ function typePin(dom, pin) {
   check('manifest and worker are allowed by the CSP', /manifest\.webmanifest/.test(html) && /worker-src 'self'/.test(html) && /manifest-src 'self'/.test(html));
   check('pwa registration script is linked', /assets\/kadunda_pwa\.js/.test(html) && fs.existsSync(path.join(SRC, 'assets', 'kadunda_pwa.js')));
 
+  console.log('\n=== KADUNDA: wallpaper, tiles, torch and phone imports ===');
+  const panelCss2 = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_panels.css'), 'utf8');
+  const flowCss2 = fs.readFileSync(path.join(SRC, 'assets', 'kadunda.css'), 'utf8');
+  const panelsJs = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_panels.js'), 'utf8');
+  check('home screen has no full-screen scrim', /\.kHomePage \{[^}]*background:\s*transparent/.test(panelCss2));
+  check('content well clears its shadow on home', /\.content\.kWallClear \{[^}]*box-shadow:\s*none/.test(flowCss2));
+  check('launcher tiles use compact icons with padding', /\.kTile \{\s*display: flex;[^}]*padding: 8px 4px 6px/.test(flowCss2) && /\.kTile \.kIcon \{[^}]*font-size: 16px/.test(flowCss2));
+  check('tiny panel text was enlarged', /\.kpSub \{[^}]*font-size:\s*9px/.test(panelCss2) && /\.kpFootNote \{[^}]*font-size:\s*8.5px/.test(panelCss2));
+  check('torch attempts the real device torch', /applyConstraints\(\{ advanced: \[\{ torch: true \}\] \}\)/.test(flowJs) && /function kTorchTryReal/.test(flowJs));
+  check('torch has graphic beam and status line', /class="kTorchBeam"/.test(flowJs) && /id="kTorchSub"/.test(flowJs) && /\.kTorchBeam \{/.test(flowCss2));
+  check('contacts panel offers local import', /data-pact="ctimport"/.test(panelsJs) && /navigator\.contacts\.select/.test(panelsJs));
+  check('messages panel is honest about SMS import', /data-pact="import"/.test(panelsJs) && /SMS inbox is not web-readable/.test(panelsJs));
+  check('device panel exposes sensors and imports', /function kDevicePanel/.test(panelsJs) && /data-pact="d:motion"/.test(panelsJs) && /data-pact="d:geo"/.test(panelsJs));
+  check('tool list includes device import', /id: 'device', icon: '⬇'/.test(panelsJs));
+  check('service worker cache bumped for shell edits', /CACHE = 'kdn-v5'/.test(fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8')));
+
+  dom.window.kPanelHome();
+  dom.window.displayTools();
+  await sleep(20);
+  check('tools panel renders the device import tile', dom.window.document.querySelectorAll('[data-pact="t:device"]').length === 1);
+  dom.window.kDevicePanel();
+  await sleep(20);
+  check('device panel renders import buttons', /Device & sensors/.test(content(dom)) && /Contacts/.test(content(dom)) && /Messages/.test(content(dom)));
+  dom.window.kPanelHome();
+  dom.window.displayContacts();
+  await sleep(20);
+  check('contacts import button is present', !!dom.window.document.querySelector('[data-pact="ctimport"]'));
+  dom.window.kPanelHome();
+  dom.window.displayMessages();
+  await sleep(20);
+  check('messages import button is present', !!dom.window.document.querySelector('[data-pact="import"]'));
+  dom.window.kPanelHome();
+  dom.window.kTorchOpen();
+  await sleep(40);
+  check('torch graphic and status render', !!dom.window.document.querySelector('.kTorchBeam') && !!dom.window.document.getElementById('kTorchSub'));
+  dom.window.kTorchClose();
+  check('torch closes cleanly', !dom.window.document.getElementById('kTorch'));
+  dom.window.kPanelHome();
+
   console.log(`\n=== KADUNDA RESULT: ${pass} passed, ${fail} failed ===`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('KADUNDA TEST CRASH:', e); process.exit(2); });

@@ -333,3 +333,34 @@ in the background (server + Funnel, idempotent, with a toast on completion):
 ~/.shortcuts/kadunda stop     # stop both
 ~/.shortcuts/kadunda log      # tail ~/.kadunda-start.log
 ```
+
+
+---
+
+## 12. 2026-12-18 — wallpaper-first standby, compact tiles, real torch, phone imports
+
+**Before this pass:** the standby Home Page painted a dark semi-transparent
+gradient over the photo wallpaper; launcher icons were large and cramped; tiny
+panel text was hard to read; Torch was a plain white screen; Contacts/Messages
+were local demo lists with no import path; no device/sensor surface existed.
+
+**After this pass:**
+
+| Area | Change |
+| --- | --- |
+| `src/assets/kadunda_panels.css` | `.kHomePage` background is now `transparent`; readability comes from small blurred chips (greet, clock, now-playing, dock). Caption/sub/footnote and small row text sizes were raised. |
+| `src/assets/kadunda.css` | `.content.kWallClear` drops its inset shadow; `.kTile` icons shrink to 16px with 8px/4px/6px padding, larger gaps and rounded 8px tiles; `.kTorch` becomes a warm animated beam with a 🔦 state and status lines; `.lcd.torch-on` adds a bright halo. |
+| `src/assets/kadunda_flow.js` | Torch now attempts the rear-camera torch constraint (`applyConstraints({ advanced: [{ torch: true }] })`) on secure contexts, releases the track on close, and honestly falls back to a screen torch. |
+| `src/assets/kadunda_panels.js` | Contacts: Contact Picker API or a local `.vcf` file, duplicates skipped. Messages: local JSON/text import with an explicit "real SMS inbox is not web-readable" boundary. Tools: new **Device import** tile with read-only facts plus Motion / Location sensor reads behind permission. Added icons and abbreviated button labels. |
+| `src/sw.js` | Cache bumped `kdn-v4` → `kdn-v5` for changed shell assets. |
+| `tests/kadunda.test.js` | New static and runtime assertions for the wallpaper scrim, tile sizing, text sizes, torch graphic/real-torch attempt, Contacts/Messages import surfaces and Device panel. Suite now **149/149**. |
+| `docs/kadunda/TEST_PLAN.md`, `STATUS.md`, `CHANGES.md` | New manual matrix rows and honest status/limits for the new features; test counts updated. |
+
+No CSP relaxation: still `connect-src 'none'`, no inline style/script, no
+clipboard, no network calls. Contact Picker, camera torch, Motion and Location
+are user-gesture/permission APIs only. Termux:API hardware control was
+deliberately not added: it would need a local bridge endpoint, which conflicts
+with the no-network design.
+
+Current suites: interaction 48/48 · security 33/33 · smoke 19 branches
+`crash=false` · kadunda **149/149**.

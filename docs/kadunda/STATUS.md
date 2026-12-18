@@ -1,6 +1,6 @@
 # KADUNDA — honest project status
 
-_Last updated: 2026-12-15. This file is the plain-spoken record of what the
+_Last updated: 2026-12-18. This file is the plain-spoken record of what the
 prototype is, what it does, and what it does not do. Marketing copy lives
 elsewhere; this document is the source of truth for claims._
 
@@ -52,7 +52,20 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
   oscillators and loop until stopped; local files picked by the user still
   play through the audio element. Snake steers by swipe on the canvas
   (tap = pause/restart) as well as by keys.
-- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v1`)
+- Standby is wallpaper-first: the Home Page no longer paints a semi-transparent
+  plate over the photo; the date, time, unread count and now-playing line stay
+  readable on small chips. Launcher icons are smaller with more padding, and
+  tiny panel captions/fonts were enlarged with icons on actions and tiles.
+- Torch shows a warm animated beam/torch graphic. On HTTPS/localhost it asks
+  the rear camera for `applyConstraints({ advanced: [{ torch: true }] })` where
+  supported; it reports "real phone torch is ON" only when the constraint is
+  accepted, otherwise it says plainly that it is a screen torch.
+- "Import from phone" is capability-based and local: contacts via the Contact
+  Picker API or a user-picked `.vcf`, messages via a user-picked local JSON/text
+  export, and a Device tool that reads exposed read-only facts plus Motion /
+  Location sensors with permission. No file is read silently, nothing is
+  uploaded (`connect-src 'none'`).
+- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v5`)
   precaches the shell and images cache-first, and a web app manifest makes
   KDN addable to a home screen. Registration is an external script
   (`assets/kadunda_pwa.js`); CSP gained `manifest-src 'self'` and
@@ -86,6 +99,14 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
   built-in synthesised chiptunes — there are no shipped audio files.
 - File Exchange deliberately does **not** scan device storage; the browser
   file picker is the only input, and "transfer" is a local record.
+- Real SMS inbox access is impossible from a web page; Messages import is a
+  local user-picked file, not a phone-SMS bridge. Contacts import works only
+  where the Contact Picker API exists (or from a `.vcf` file). Motion/Location
+  sensors depend on the device/browser and permission prompts. The real torch
+  depends on the browser exposing the camera torch constraint; the screen torch
+  is always available. Termux:API hardware control is deliberately not wired
+  in because it would need a local bridge and would break `connect-src 'none'`.
+
 - The boot tone may be muted by the browser until the first tap (autoplay
   policy). The service worker caches what it can fetch; a first visit that
   fails mid-precache may need a reload before offline works. Snake touch is
@@ -102,7 +123,7 @@ From `tests/` (`npm test`):
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 125 passed, 0 failed |
+| kadunda | 149 passed, 0 failed |
 
 The security suite includes tampered-storage checks; both former failures
 were fixed (integers-only favourites loader; contact-name render fixture).

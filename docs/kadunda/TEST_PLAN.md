@@ -25,7 +25,7 @@ Expected at the time of writing:
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 125 passed, 0 failed |
+| kadunda | 149 passed, 0 failed |
 
 The two former security failures (`favourite amounts are integers only` and
 `tampered contact name is escaped on render`) are fixed: the stored-favourites
@@ -119,6 +119,20 @@ Android phone browser.
 | 47 | Ringtone menu | Each ringtone plays and stops |
 | 48 | Android with vibration | Short buzz on keypress when enabled |
 | 49 | Resize the window narrow/short | Home and panels shrink without clipping or overlap |
+
+### Wallpaper-first standby, tiles, torch and phone imports
+
+| # | Step | Expected |
+| --- | --- | --- |
+| 50 | Unlock and look at the standby Home Page | The chosen photo wallpaper is clearly visible; there is no full-screen translucent plate. Date, time, unread count and now-playing strip stay readable on small chips |
+| 51 | Open the app grid | Icons are noticeably smaller, each tile has generous padding and its label is not cramped |
+| 52 | Settings / Contacts / Messages text | Tiny captions and secondary text are larger and legible; section headings and action cards carry icons |
+| 53 | Tools → Torch on Android HTTPS/localhost | Warm torch graphic appears; when the browser supports the camera torch constraint and permission is granted, status reads "real phone torch is ON" and the icon becomes a torch. Otherwise it honestly says screen torch only |
+| 54 | Tap / `*` / `End` while torch is on | Overlay closes and any real camera torch is released |
+| 55 | Contacts → ⬇ Import, on a supported Android browser | Contact Picker opens with user permission; selected names/numbers are added, duplicates skipped. If unsupported, a local `.vcf` file picker opens; nothing is uploaded |
+| 56 | Messages → ⬇ Import | A notice states the real SMS inbox is not web-readable. Picking a local JSON/text export adds the messages; no other files are read |
+| 57 | Tools → Device import | Read-only device facts (network, battery, memory, CPU, screen, touch, language) are shown; buttons for Contacts, Messages, Motion and Location are present |
+| 58 | Device → Motion / Location | Permission prompt appears where required; a live reading or an explicit "unavailable / denied" message follows. No value is sent over the network |
 
 ## 3. Tailnet / multi-device
 

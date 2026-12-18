@@ -251,8 +251,8 @@ body[data-app-mode="kadunda"] .content {
 /* Home screen clears the well so the wallpaper shows through. */
 body[data-app-mode="kadunda"] .content.kWallClear {
   background: transparent;
-  border-color: color-mix(in srgb, var(--k-status-line) 55%, transparent);
-  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.28);
+  border-color: color-mix(in srgb, var(--k-status-line) 35%, transparent);
+  box-shadow: none;
 }
 
 /* ---------- Top bezel: status LEDs above the screen ----------
@@ -599,20 +599,21 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 5px;
+  gap: 6px;
   min-height: 0;
+  padding: 4px 2px;
 }
 .kTile {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   min-height: 0;
-  padding: 2px;
+  padding: 8px 4px 6px;
   background: var(--k-option-bg);
   border: 1px solid var(--k-option-line);
-  border-radius: 5px;
+  border-radius: 8px;
   color: var(--screen-ink);
   font-family: inherit;
   font-size: 9px;
@@ -622,15 +623,18 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   -webkit-tap-highlight-color: transparent;
 }
 .kTile .kIcon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   background-size: contain;
   background-repeat: no-repeat;
-  margin: auto;
-  font-size: 18px;
-  line-height: 1;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.kTile .kName { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.kTile .kName { text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; font-size: 8px; line-height: 1.2; margin-top: 1px; }
 .kTile.sel {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
@@ -753,15 +757,27 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  background: #fff;
-  color: #111;
-  font-family: ui-monospace, monospace;
+  gap: 10px;
+  background: radial-gradient(ellipse at 50% 30%, #fffdf2 0%, #f6edc8 35%, #e8dba8 100%);
+  color: #3a3420;
+  font-family: ui-monospace, "Courier New", monospace;
   text-align: center;
   cursor: pointer;
+  overflow: hidden;
 }
-.kTorch .kTorchIcon { font-size: 44px; }
-.kTorch .kTorchText { font-size: 10px; letter-spacing: 0.08em; }
+.kTorch.real { background: radial-gradient(ellipse at 50% 30%, #ffffff 0%, #fff6c8 25%, #f0e090 70%, #d8c86a 100%); }
+.kTorchBeam {
+  position: absolute; top: -10%; left: 50%; width: 140%; height: 70%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,255,240,0.95) 0%, rgba(255,250,200,0.35) 35%, rgba(255,245,150,0.0) 70%);
+  pointer-events: none;
+}
+.kTorch .kTorchIcon { font-size: 48px; filter: drop-shadow(0 0 18px rgba(255,240,120,0.95)); animation: kTorchPulse 1.4s ease-in-out infinite alternate; }
+.kTorch .kTorchText { font-size: 11px; letter-spacing: 0.08em; font-weight: 700; }
+.kTorch .kTorchSub { font-size: 9px; opacity: 0.82; font-weight: 500; max-width: 220px; line-height: 1.35; }
+.kTorch .kTorchHint { font-size: 8px; opacity: 0.65; margin-top: 6px; }
+@keyframes kTorchPulse { from { transform: scale(1); filter: drop-shadow(0 0 10px rgba(255,240,120,0.7)); } to { transform: scale(1.06); filter: drop-shadow(0 0 26px rgba(255,250,160,1)); } }
+.lcd.torch-on { box-shadow: 0 0 0 2px #fff6b0, 0 0 40px 10px rgba(255,248,180,0.55), inset 0 0 0 3px var(--screen-border) !important; }
 
 /* ---------- Screensaver ---------- */
 .kSaver {

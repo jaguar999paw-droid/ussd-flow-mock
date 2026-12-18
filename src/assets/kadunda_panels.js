@@ -861,11 +861,11 @@ const K_TOOLS = [
   { id: 'cal', icon: '▦', name: 'Calendar', note: 'Month view' },
   { id: 'alarm', icon: '⏰', name: 'Alarm', note: 'Wake up' },
   { id: 'stopwatch', icon: '⏱', name: 'Stopwatch', note: 'Laps and all' },
-  { id: 'torch', icon: '☀', name: 'Torch', note: 'White screen' },
+  { id: 'torch', icon: '☀', name: 'Torch', note: 'Screen + real torch' },
   { id: 'ringtones', icon: '♫', name: 'Ringtones', note: 'Nokia tune' },
   { id: 'fakecall', icon: '☎', name: 'Fake call', note: 'Escape a meeting' },
   { id: 'calls', icon: '↺', name: 'Call log', note: 'Recent calls' },
-  { id: 'solar', icon: '☼', name: 'Solar charge', note: 'Do not try this' },
+  { id: 'device', icon: '⬇', name: 'Device import', note: 'Sensors & phone info' },
   { id: 'secret', icon: '#', name: 'Secret codes', note: '*#06# and friends' },
 ];
 
@@ -896,7 +896,7 @@ function kToolsAction(act) {
   if (id === 'ringtones') { kRingtonesOpen(); return; }
   if (id === 'fakecall') { kCallOpen('Unknown caller', '', true); return; }
   if (id === 'calls') { kCallsOpen(); return; }
-  if (id === 'solar') { kSolarCharge(); kToolsPanel(); return; }
+  if (id === 'device') { kDevicePanel(); return; }
   if (id === 'secret') { kSecretPanel(); return; }
 }
 
@@ -917,9 +917,11 @@ function kMessagesPanel() {
       ${kpHead('Messages', `${msgs.filter((m) => !m.read).length} unread · ${msgs.length} in inbox`)}
       <div class="kpList kpMsgList">${rows || kpEmpty('Inbox is empty.')}</div>
       <div class="kpBtnRow">
-        <button class="kpBtn primary" type="button" data-pact="new">+ New message</button>
-        <button class="kpBtn" type="button" data-pact="readall">Mark all read</button>
-      </div>`;
+        <button class="kpBtn primary" type="button" data-pact="new">+ New</button>
+        <button class="kpBtn" type="button" data-pact="import">⬇ Import</button>
+        <button class="kpBtn" type="button" data-pact="readall">✓ Read all</button>
+      </div>
+      <div class="kpFootNote">Real SMS inbox is not web-readable; import is from a local file you pick.</div>`;
     kPanelBody(html, {
       hint: '↕ select · OK read · * back',
       key: (key) => kpListNav(key, msgs.map((m) => 'msg:' + m.id), (a) => kMessagesAction(a), () => kPanelBack()),
@@ -930,8 +932,55 @@ function kMessagesPanel() {
 
 function kMessagesAction(act) {
   if (act === 'new') { displayCompose(); return; }
+  if (act === 'import') { kMessagesImport(); return; }
   if (act === 'readall') { kMarkAllRead(); kMessagesPanel(); return; }
   if (act.startsWith('msg:')) { kConversation(act.slice(4)); return; }
+}
+
+function kMessagesImport() {
+  // Web browsers cannot read the real SMS inbox (privacy/platform restriction).
+  // Honest fallback: import messages from a user-picked local JSON/text file. No network.
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,.txt,text/plain,application/json';
+  input.addEventListener('change', () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      let items = [];
+      try {
+        const parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) items = parsed;
+      } catch (e) {
+        items = text.split(/\n+/).map((line) => {
+          const p = line.split('|');
+          if (p.length < 2) return null;
+          return { from: p[0].trim(), body: p.slice(1, -1).join('|').trim() || p[1].trim(), at: (p[p.length - 1] || '').trim() };
+        }).filter(Boolean);
+      }
+      let added = 0;
+      kCommit((s) => {
+        items.forEach((m) => {
+          if (!m || (!m.body && !m.from)) return;
+          s.messages.unshift({
+            id: kId('m'),
+            from: String(m.from || 'Imported').slice(0, 40),
+            body: String(m.body || m.text || '').slice(0, 300),
+            at: String(m.at || m.date || kNow()).slice(0, 40),
+            read: false,
+          });
+          added += 1;
+        });
+      });
+      showToast(added ? ('Imported ' + added + ' message(s)') : 'No messages found in file');
+      kMessagesPanel();
+    };
+    reader.readAsText(f);
+  });
+  input.click();
+  showToast('Pick a local .json/.txt message export (no upload).');
 }
 
 function kConversation(id) {
@@ -1038,7 +1087,8 @@ function kContactsPanel() {
     const html = `${kpHead('Contacts', `${list.length} saved`)}
       <div class="kpList">${rows || kpEmpty('No contacts yet.')}</div>
       <div class="kpBtnRow">
-        <button class="kpBtn primary" type="button" data-pact="ctadd">+ Add contact</button>
+        <button class="kpBtn primary" type="button" data-pact="ctadd">+ Add</button>
+        <button class="kpBtn" type="button" data-pact="ctimport">⬇ Import</button>
         <button class="kpBtn" type="button" data-pact="ctcalls">Call log</button>
       </div>`;
     kPanelBody(html, {
@@ -1051,8 +1101,72 @@ function kContactsPanel() {
 
 function kContactsAction(act) {
   if (act === 'ctadd') { kContactPrompt(); return; }
+  if (act === 'ctimport') { kContactsImport(); return; }
   if (act === 'ctcalls') { kCallsOpen(); return; }
   if (act.startsWith('ct:')) { kContactPanel(act.slice(3)); return; }
+}
+
+async function kContactsImport() {
+  // 1) Try the Contact Picker API (Chrome Android, secure context, user gesture).
+  if (navigator.contacts && navigator.contacts.select) {
+    try {
+      const picked = await navigator.contacts.select(['name', 'tel'], { multiple: true });
+      if (!picked || !picked.length) { showToast('No contacts selected'); return; }
+      let added = 0;
+      kCommit((s) => {
+        (picked || []).forEach((p) => {
+          const name = (p.name && p.name[0]) || 'Imported';
+          const number = (p.tel && p.tel[0]) || '';
+          if (!number) return;
+          const exists = (s.contacts || []).some((c) => c.number === number);
+          if (exists) return;
+          s.contacts.push({ id: kId('ct'), name: String(name).slice(0, 40), number: String(number).slice(0, 20) });
+          added += 1;
+        });
+      });
+      showToast(added ? ('Imported ' + added + ' contact(s)') : 'No new contacts imported');
+      kContactsPanel();
+      return;
+    } catch (e) {
+      // fall through to file import
+    }
+  }
+  // 2) Fallback: import from a local vCard (.vcf) file picked by the user (no network).
+  kContactsImportVcf();
+}
+
+function kContactsImportVcf() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.vcf,text/vcard,text/plain';
+  input.addEventListener('change', () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const cards = text.split(/BEGIN:VCARD/i).slice(1);
+      let added = 0;
+      kCommit((s) => {
+        cards.forEach((card) => {
+          const nameM = card.match(/\nFN[^:]*:([^\r\n]+)/i) || card.match(/\nN[^:]*:([^\r\n]+)/i);
+          const telM = card.match(/\nTEL[^:]*:([^\r\n]+)/i);
+          const name = nameM ? nameM[1].trim().replace(/;/g, ' ') : '';
+          const number = telM ? telM[1].trim() : '';
+          if (!number) return;
+          const exists = (s.contacts || []).some((c) => c.number === number);
+          if (exists) return;
+          s.contacts.push({ id: kId('ct'), name: (name || 'Imported').slice(0, 40), number: number.slice(0, 20) });
+          added += 1;
+        });
+      });
+      showToast(added ? ('Imported ' + added + ' contact(s) from file') : 'No contacts found in file');
+      kContactsPanel();
+    };
+    reader.readAsText(f);
+  });
+  input.click();
+  showToast('Pick a .vcf contact file (local, no upload)');
 }
 
 function kContactPanel(id) {
@@ -1481,6 +1595,101 @@ function kAboutPanel() {
       action: (act) => { if (act === 'tailnet') kTailnetPanel(); },
     });
   });
+}
+
+// ----------------------------------------------------------- device import
+
+function kDevicePanel() {
+  kPanelOpen('panel_device', 'Device', () => {
+    const nav = navigator || {};
+    const conn = nav.connection || nav.mozConnection || nav.webkitConnection || null;
+    const mem = nav.deviceMemory ? (nav.deviceMemory + ' GB') : 'unavailable';
+    const cores = nav.hardwareConcurrency ? String(nav.hardwareConcurrency) : 'unavailable';
+    const touch = ('ontouchstart' in window) || (nav.maxTouchPoints > 0) ? 'yes' : 'no';
+    const online = (nav.onLine === false) ? 'offline' : 'online';
+    const net = conn ? (conn.effectiveType || conn.type || 'unknown') : 'unavailable';
+    const bat = (K.battery != null) ? (Math.round(K.battery) + '%') : 'unavailable';
+    const orient = (screen.orientation && screen.orientation.type) ? screen.orientation.type : (window.orientation != null ? String(window.orientation) : 'unavailable');
+    const scr = (window.screen ? (screen.width + '×' + screen.height) : 'unavailable');
+    const lang = (nav.language || 'unavailable');
+    const ua = String(nav.userAgent || '').slice(0, 80);
+
+    const html = `${kpHead('Device & sensors', 'Read what this device exposes (no upload)')}
+      <div class="kpList">
+        <div class="kpRow"><span class="kpRowMain"><b>📶 Network</b><i>${kHtmlEsc(net + ' · ' + online)}</i></span></div>
+        <div class="kpRow"><span class="kpRowMain"><b>🔋 Battery</b><i>${kHtmlEsc(bat)}</i></span></div>
+        <div class="kpRow"><span class="kpRowMain"><b>🧠 Memory / CPU</b><i>${kHtmlEsc(mem + ' · ' + cores + ' cores')}</i></span></div>
+        <div class="kpRow"><span class="kpRowMain"><b>📐 Screen</b><i>${kHtmlEsc(scr + ' · ' + orient)}</i></span></div>
+        <div class="kpRow"><span class="kpRowMain"><b>👆 Touch</b><i>${kHtmlEsc(touch + ' · lang ' + lang)}</i></span></div>
+        <div class="kpRow"><span class="kpRowMain"><b>🧭 User agent</b><i>${kHtmlEsc(ua)}</i></span></div>
+      </div>
+      <div class="kpSection">Import from this phone</div>
+      <div class="kpBtnRow">
+        <button class="kpBtn primary" type="button" data-pact="d:contacts">⬇ Contacts</button>
+        <button class="kpBtn" type="button" data-pact="d:messages">⬇ Messages</button>
+      </div>
+      <div class="kpBtnRow">
+        <button class="kpBtn" type="button" data-pact="d:motion">📳 Motion sensor</button>
+        <button class="kpBtn" type="button" data-pact="d:geo">📍 Location</button>
+      </div>
+      <div class="kpFootNote">Honest limits: browsers cannot read the real SMS inbox or silent files. Contacts uses the Contact Picker or a .vcf file you choose. Sensors need permission and a secure context (HTTPS). Nothing is uploaded (connect-src 'none').</div>
+      <div id="kDeviceLive" class="kpFootNote">Sensor reading: not started.</div>`;
+    kPanelBody(html, {
+      hint: 'OK action · * back',
+      key: (key) => kpListNav(key, ['d:contacts', 'd:messages', 'd:motion', 'd:geo'], (a) => kDeviceAction(a), () => kPanelBack()),
+      action: (act) => kDeviceAction(act),
+    });
+  });
+}
+
+function kDeviceAction(act) {
+  if (act === 'd:contacts') { kContactsImport(); return; }
+  if (act === 'd:messages') { kMessagesImport(); return; }
+  if (act === 'd:motion') { kDeviceMotion(); return; }
+  if (act === 'd:geo') { kDeviceGeo(); return; }
+}
+
+function kDeviceMotion() {
+  const out = document.getElementById('kDeviceLive');
+  const set = (t) => { if (out) out.textContent = t; };
+  const start = () => {
+    let seen = false;
+    const handler = (e) => {
+      seen = true;
+      const a = e.accelerationIncludingGravity || e.acceleration || {};
+      const x = (a.x || 0).toFixed(2), y = (a.y || 0).toFixed(2), z = (a.z || 0).toFixed(2);
+      set('Motion (m/s²): x ' + x + '  y ' + y + '  z ' + z);
+    };
+    window.addEventListener('devicemotion', handler, { passive: true });
+    set('Listening for motion… move the phone.');
+    setTimeout(() => {
+      window.removeEventListener('devicemotion', handler);
+      if (!seen) set('Motion sensor unavailable or permission denied on this device.');
+      else set((out ? out.textContent : 'Motion read.') + ' (stopped)');
+    }, 6000);
+  };
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    DeviceMotionEvent.requestPermission().then((res) => {
+      if (res === 'granted') start(); else set('Motion permission denied.');
+    }).catch(() => set('Motion permission not available.'));
+  } else if ('DeviceMotionEvent' in window) {
+    start();
+  } else {
+    set('Motion sensor API not supported on this device.');
+  }
+}
+
+function kDeviceGeo() {
+  const out = document.getElementById('kDeviceLive');
+  const set = (t) => { if (out) out.textContent = t; };
+  if (!navigator.geolocation) { set('Geolocation not supported on this device.'); return; }
+  set('Requesting location permission…');
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const c = pos.coords || {};
+    set('Location: lat ' + Number(c.latitude).toFixed(5) + ', lon ' + Number(c.longitude).toFixed(5) + ' (±' + Math.round(c.accuracy || 0) + 'm). Not uploaded.');
+  }, (err) => {
+    set('Location unavailable: ' + (err && err.message ? err.message : 'permission denied') + '.');
+  }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
 }
 
 // ------------------------------------------------------------------ dialer
