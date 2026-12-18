@@ -364,3 +364,31 @@ with the no-network design.
 
 Current suites: interaction 48/48 · security 33/33 · smoke 19 branches
 `crash=false` · kadunda **149/149**.
+
+---
+
+## 13. 2026-12-18 — dual keyboard (legacy multi-tap + QWERTY)
+
+**Before this pass:** every page had one fixed numeric keypad. Free-text entry
+meant pressing digits repeatedly without a visible mode choice, and KADUNDA's
+chat composer had its own key handler outside the shared engine.
+
+**After this pass:**
+
+| Area | Change |
+| --- | --- |
+| `src/index.html`, `src/enhanced_index.html`, `src/kadunda.html` | Added a `123 T9 / ABC QWERTY` toggle above the keypad and an empty `#qwertyPad` inside the same keypad area. No inline scripts or styles. |
+| `src/assets/main.js` | Shared mode state and routing: `handleLegacyDigit()` cycles `5` = j → k → l only in free text/composer; `kbInsert()/kbBackspace()/kbClear()/kbSend()` target either the USSD buffer or the KADUNDA composer; `applyKeyboardMode()` swaps `.numPad` and `#qwertyPad`; QWERTY is built with DOM APIs and has shift, `#123`, backspace, space and send. Mode is saved in `ussd_access_v1.keyboardMode`. |
+| `src/assets/style.css` | Styled the toggle and QWERTY keys, high-contrast states, and compact-screen rules. Hidden pad uses `display: none !important` so the swap is unambiguous. |
+| `src/assets/kadunda.css` | Extended the LED/PCB keypad treatment and theme variables to the new toggle and QWERTY keys. |
+| `src/assets/kadunda_panels.js` | Exposed composer hooks (`__kadundaComposerActive/Text/Set/Insert/Backspace/Send`) and stored the chat source so `↵` sends through the shared router. Legacy digits in the composer use the same multi-tap state machine. |
+| `src/sw.js` | Cache bumped `kdn-v5` → `kdn-v6` for the changed shell assets. |
+| `tests/keyboard.test.js`, `tests/package.json` | New suite: 50 assertions covering markup on all pages, keypad swap, multi-tap, literal numeric fields, QWERTY typing, persistence, physical keys and the composer; `npm test` now runs it as the fifth suite. |
+| `docs/kadunda/TEST_PLAN.md`, `STATUS.md`, `CHANGES.md` | Added keyboard rows to the automated/manual/Tailnet matrices and updated honest status/test counts. |
+
+Menus, PIN, amount, phone and account fields deliberately keep single-press
+digits; physical letters remain direct typing in both modes. CSP is unchanged:
+no network calls, no `eval`, no inline style/script, `connect-src 'none'`.
+Mode is per-device local state, so two tailnet users can test independently
+without sync. Suites: interaction 48/48 · security 33/33 · smoke 19 branches
+`crash=false` · kadunda 149/149 · keyboard **50/50**.

@@ -426,7 +426,7 @@ function typePin(dom, pin) {
   check('messages panel is honest about SMS import', /data-pact="import"/.test(panelsJs) && /SMS inbox is not web-readable/.test(panelsJs));
   check('device panel exposes sensors and imports', /function kDevicePanel/.test(panelsJs) && /data-pact="d:motion"/.test(panelsJs) && /data-pact="d:geo"/.test(panelsJs));
   check('tool list includes device import', /id: 'device', icon: '⬇'/.test(panelsJs));
-  check('service worker cache bumped for shell edits', /CACHE = 'kdn-v5'/.test(fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8')));
+  check('service worker cache bumped for shell edits', /CACHE = 'kdn-v6'/.test(fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8')));
 
   dom.window.kPanelHome();
   dom.window.displayTools();

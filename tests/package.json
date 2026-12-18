@@ -4,11 +4,12 @@
   "private": true,
   "description": "jsdom interaction tests for the USSD prototype",
   "scripts": {
-    "test": "node interaction.test.js && node security.test.js && node smoke.test.js && node kadunda.test.js",
+    "test": "node interaction.test.js && node security.test.js && node smoke.test.js && node kadunda.test.js && node keyboard.test.js",
     "test:interaction": "node interaction.test.js",
     "test:security": "node security.test.js",
     "test:smoke": "node smoke.test.js",
-    "test:kadunda": "node kadunda.test.js"
+    "test:kadunda": "node kadunda.test.js",
+    "test:keyboard": "node keyboard.test.js"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

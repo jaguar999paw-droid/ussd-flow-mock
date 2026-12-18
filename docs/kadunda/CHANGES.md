@@ -105,3 +105,29 @@ white overlay; Contacts and Messages had no import; no sensor/device surface.
 - `sw.js`: `kdn-v4` → `kdn-v5`; `tests/kadunda.test.js`: 149 assertions.
 - CSP unchanged: no network, no inline style/script; imports are user-picked
   local files or permission-gated browser APIs.
+
+---
+
+## 6️⃣ 2026-12-18 update — dual keyboard before / after
+
+**Before:** all three pages shared one fixed numeric keypad. There was no
+visible way to switch input styles, and free-text multi-tap was implicit at best;
+KADUNDA's chat composer typed outside the engine's buffer and hooks.
+
+**After:**
+
+- `index.html`, `enhanced_index.html`, `kadunda.html`: a `123 T9 / ABC QWERTY`
+  toggle and an empty `#qwertyPad` sit in the keypad area on every page.
+- `main.js`: `keyboardMode` is persisted in `ussd_access_v1`; legacy mode cycles
+  `5` = j/k/l in free text and the chat composer while numeric fields stay
+  literal; QWERTY swaps into the keypad area with shift, `#123`, backspace,
+  space and send. Physical digits follow the active mode; letters stay direct.
+- `kadunda_panels.js`: shared composer hooks replace the private text path, and
+  the message source is retained so the send key works after a mode switch.
+- `style.css` / `kadunda.css`: toggle and QWERTY keys use the same themed,
+  high-contrast and compact-screen rules as the rest of the keypad.
+- `sw.js`: `kdn-v5` → `kdn-v6`; new `tests/keyboard.test.js` (50 checks) joins
+  `npm test`.
+- CSP remains strict (`connect-src 'none'`), with no inline style/script and no
+  network calls. Keyboard mode is local per-device state, suitable for
+  independent two-device tailnet testing.

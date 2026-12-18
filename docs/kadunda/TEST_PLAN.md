@@ -11,11 +11,12 @@ tailnet).
 From `tests/`:
 
 ```bash
-npm test                 # interaction + security + smoke + kadunda
+npm test                 # interaction + security + smoke + kadunda + keyboard
 npm run test:interaction # M-PESA baseline/enhanced flows
 npm run test:security    # escaping and input-hardening checks
 npm run test:smoke       # branch walk, crash detection
 npm run test:kadunda     # retro layer
+npm run test:keyboard    # legacy multi-tap, QWERTY, persistence, composer
 ```
 
 Expected at the time of writing:
@@ -26,6 +27,7 @@ Expected at the time of writing:
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
 | kadunda | 149 passed, 0 failed |
+| keyboard | 50 passed, 0 failed |
 
 The two former security failures (`favourite amounts are integers only` and
 `tampered contact name is escaped on render`) are fixed: the stored-favourites
@@ -39,6 +41,11 @@ canvas implementation. It also concatenates the three KADUNDA scripts into one
 `window.eval` so they share the browser's global lexical scope, then walks
 boot → wrong PIN → unlock → Home Page → Apps before exercising the panels. The
 twelve local JPEG/PNG assets are checked for existence and non-trivial size.
+
+`keyboard.test.js` checks the mode switch and `#qwertyPad` markup on all three
+pages, the keypad swap, `5` cycling j → k → l in free text, literal digits in
+PIN/amount/phone fields, QWERTY letters/shift/layout/backspace/send, local
+persistence, and KADUNDA composer integration (on-screen and physical keys).
 
 ## 2. Manual — single device
 
@@ -134,6 +141,18 @@ Android phone browser.
 | 57 | Tools → Device import | Read-only device facts (network, battery, memory, CPU, screen, touch, language) are shown; buttons for Contacts, Messages, Motion and Location are present |
 | 58 | Device → Motion / Location | Permission prompt appears where required; a live reading or an explicit "unavailable / denied" message follows. No value is sent over the network |
 
+### Keyboard modes (classic, enhanced and KADUNDA)
+
+| # | Step | Expected |
+| --- | --- | --- |
+| 59 | On each page, tap **123 T9** then **ABC QWERTY** | The numeric pad is replaced in place by the QWERTY pad; the active button is pressed and a toast names the mode |
+| 60 | In a free-text prompt (for example a name), press `5` once, twice, thrice, then pause | The same position cycles j → k → l; after the pause, another press starts a fresh `j` |
+| 61 | In a PIN, amount, phone or account field, press `5` once | A literal `5` is inserted; it never cycles to k/l |
+| 62 | In QWERTY, type letters, tap `⇧`, `#123`, `⌫`, `space` and `↵` | Text appears as typed, shift uppercases the next letter, digits are literal, and send submits the field |
+| 63 | Reload the page | The chosen keyboard mode is remembered on that device/browser |
+| 64 | KADUNDA → Messages → open a thread → **Reply** | T9 digits multi-tap into the composer; switching to QWERTY types directly; `↵` sends the composed text |
+| 65 | Use a physical keyboard | Digits multi-tap only in legacy free text/composer; in QWERTY they are literal; letters are always typed directly |
+
 ## 3. Tailnet / multi-device
 
 Requires the server plus Tailscale Funnel (see `DEPLOYMENT_TAILSCALE_FUNNEL.md`).
@@ -151,7 +170,9 @@ Requires the server plus Tailscale Funnel (see `DEPLOYMENT_TAILSCALE_FUNNEL.md`)
 7. Run Snake on A and the stopwatch on B at the same time; confirm no lag or
    cross-talk.
 8. Send an SMS on A; confirm B's inbox is unchanged (no shared backend).
-9. Record results:
+9. Toggle the keyboard mode on A only; reload both devices and confirm A keeps
+   its choice while B keeps its own (mode lives in per-device `localStorage`).
+10. Record results:
 
 | Field | A | B |
 | --- | --- | --- |
@@ -161,6 +182,7 @@ Requires the server plus Tailscale Funnel (see `DEPLOYMENT_TAILSCALE_FUNNEL.md`)
 | Sound works | | |
 | Vibration works | | |
 | Snake playable | | |
+| Keyboard mode remembered | | |
 | Notes | | |
 
 Expected: both devices are independent, local-only copies of the same build.
@@ -177,3 +199,4 @@ Nothing is synchronised — that is by design for this prototype.
 - [ ] Reloading keeps state; "Clear KADUNDA data" resets it.
 - [ ] Torch, screensaver and Snake can all be exited without a stuck overlay.
 - [ ] Keyboard-only operation is possible end to end.
+- [ ] The mode switch swaps the keypad area on all three pages; T9 `5` cycles j/k/l in free text only.

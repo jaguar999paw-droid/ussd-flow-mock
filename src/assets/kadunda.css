@@ -976,7 +976,9 @@ body[data-app-mode="kadunda"] .content {
    from kadunda_panels.js, plus `:active`). */
 .navPad .btn,
 .numPad .btn,
-.symbolPad .sym {
+.symbolPad .sym,
+.qwertyPad .qKey,
+.keyboardSwitch .kbModeBtn {
   --neon: var(--led-green);
   position: relative;
   font-weight: 600;
@@ -995,6 +997,9 @@ body[data-app-mode="kadunda"] .content {
 .navPad .btn { --neon: var(--led-blue); font-size: calc(9px * var(--font-mult)); }
 .numPad .btn { --neon: color-mix(in srgb, var(--led-green) 65%, var(--led-blue) 35%); }
 .symbolPad .sym { --neon: color-mix(in srgb, var(--led-blue) 65%, var(--led-green) 35%); }
+.qwertyPad .qKey { --neon: color-mix(in srgb, var(--led-blue) 70%, var(--led-green) 30%); }
+.qwertyPad .qKey.qAction,
+.keyboardSwitch .kbModeBtn { --neon: color-mix(in srgb, var(--led-green) 70%, var(--led-blue) 30%); }
 .navPad .btn.call { --neon: var(--led-green); }
 .navPad .btn.up,
 .navPad .btn.down,
@@ -1062,7 +1067,7 @@ body[data-ktheme="nokia"] .kLauncher .kTile .kIcon,
 body[data-ktheme="paper"] .kTile .kIcon { filter: brightness(0.5) saturate(1.5); }
 
 /* PCB trace layer behind the keypads: faint copper pour + via dots */
-.btnSet, .symbolPad {
+.btnSet, .symbolPad, .qwertyPad, .keyboardSwitch {
   border-radius: 14px;
   background-image:
     radial-gradient(circle at 12% 22%, color-mix(in srgb, var(--led-green) 22%, transparent) 0 1.2px, transparent 2px),

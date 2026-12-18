@@ -320,28 +320,258 @@ function allowedChars(kind) {
     number: /[0-9]/,
     phone: /[0-9+]/,
     account: /[A-Za-z0-9+\-.\/@_*#]/,
-    text: /[A-Za-z0-9 .,:;?+/\-@_*#()]/,
-  }[kind] || /[A-Za-z0-9 .,:;?+/\-@_*#()]/;
+    text: /[A-Za-z0-9 .,:;?!'"+\-@_*#()]/,
+  }[kind] || /[A-Za-z0-9 .,:;?!'"+\-@_*#()]/;
 }
 
 function insertChar(ch) {
-  if (!isInputMode()) return;
+  if (!isInputMode()) return false;
   const kind = inferKind();
   if (!allowedChars(kind).test(ch)) {
     showToast(`${ch} is not allowed here`);
-    return;
+    return false;
   }
   if (ch === '+' && kind === 'phone' && inputBuffer.length > 0) {
     showToast('+ only at the start of a number');
-    return;
+    return false;
   }
   if (inputBuffer.length >= maxLenFor(kind)) {
     showToast('Input limit reached');
-    return;
+    return false;
   }
   inputBuffer += ch;
   updateEcho();
+  return true;
 }
+
+// ---- Shared typing target (engine buffer or KADUNDA chat composer) --------
+function kbTargetId() {
+  return (typeof window.__kadundaComposerActive === 'function' && window.__kadundaComposerActive())
+    ? 'composer' : 'engine';
+}
+
+function kbText() {
+  if (kbTargetId() === 'composer') {
+    return typeof window.__kadundaComposerText === 'function' ? window.__kadundaComposerText() : '';
+  }
+  return inputBuffer;
+}
+
+function kbSetText(value) {
+  const next = String(value || '');
+  if (kbTargetId() === 'composer') {
+    if (typeof window.__kadundaComposerSet === 'function') window.__kadundaComposerSet(next);
+    return;
+  }
+  inputBuffer = next;
+  updateEcho();
+}
+
+function kbAllowed(ch) {
+  if (kbTargetId() === 'composer') return /[\w .,!?'"@:/+()\-]/.test(ch);
+  return allowedChars(inferKind()).test(ch);
+}
+
+function kbLimit() {
+  return kbTargetId() === 'composer' ? 120 : maxLenFor(inferKind());
+}
+
+function kbInsert(ch, fromMultiTap) {
+  if (!fromMultiTap) clearMultiTap();
+  if (kbTargetId() === 'engine' && !isInputMode()) return false;
+  if (!kbAllowed(ch)) {
+    showToast(`${ch} is not allowed here`);
+    return false;
+  }
+  if (ch === '+' && kbTargetId() === 'engine' && inferKind() === 'phone' && inputBuffer.length > 0) {
+    showToast('+ only at the start of a number');
+    return false;
+  }
+  if (kbText().length >= kbLimit()) {
+    showToast('Input limit reached');
+    return false;
+  }
+  if (kbTargetId() === 'composer') {
+    if (typeof window.__kadundaComposerInsert === 'function') window.__kadundaComposerInsert(ch);
+    return true;
+  }
+  return insertChar(ch);
+}
+
+function kbBackspace() {
+  clearMultiTap();
+  if (kbTargetId() === 'composer') {
+    if (typeof window.__kadundaComposerBackspace === 'function') window.__kadundaComposerBackspace();
+    return;
+  }
+  handleBackspace();
+}
+
+function kbClear() {
+  clearMultiTap();
+  if (kbTargetId() === 'composer') {
+    if (typeof window.__kadundaComposerSet === 'function') window.__kadundaComposerSet('');
+    return;
+  }
+  handleClear();
+}
+
+function kbSend() {
+  clearMultiTap();
+  if (kbTargetId() === 'composer') {
+    if (typeof window.__kadundaComposerSend === 'function') window.__kadundaComposerSend();
+    return;
+  }
+  handleSend();
+}
+
+function clearMultiTap() {
+  if (multiTap && multiTap.timer) clearTimeout(multiTap.timer);
+  multiTap = null;
+}
+
+function legacyTextTarget() {
+  // Only free-text fields use multi-tap. Menus, PIN/amount/phone fields and
+  // account numbers must keep their literal single-press digit behaviour.
+  if (kbTargetId() === 'composer') return true;
+  return isInputMode() && inferKind() === 'text';
+}
+
+function handleLegacyDigit(digit) {
+  if (keyboardMode !== 'legacy' || !legacyTextTarget() || !Object.prototype.hasOwnProperty.call(MULTITAP_CHARS, digit)) {
+    kbInsert(digit);
+    return;
+  }
+
+  const chars = MULTITAP_CHARS[digit];
+  const target = kbTargetId();
+  const now = Date.now();
+  const text = kbText();
+  if (multiTap && multiTap.target === target && multiTap.digit === digit
+      && text.length === multiTap.baseLen + 1 && now - multiTap.at < MULTITAP_MS) {
+    const next = (multiTap.index + 1) % chars.length;
+    kbSetText(text.slice(0, -1) + chars[next]);
+    multiTap.index = next;
+    multiTap.at = now;
+  } else {
+    const baseLen = kbText().length;
+    if (kbInsert(chars[0], true)) {
+      multiTap = { target, digit, index: 0, baseLen, at: now };
+    } else {
+      clearMultiTap();
+      return;
+    }
+  }
+  if (multiTap.timer) clearTimeout(multiTap.timer);
+  multiTap.timer = setTimeout(() => {
+    if (multiTap && multiTap.target === target && multiTap.digit === digit) multiTap = null;
+  }, MULTITAP_MS);
+}
+
+// ---- Visible mode switch + QWERTY pad -----------------------------------
+function applyKeyboardMode() {
+  document.body.setAttribute('data-keyboard-mode', keyboardMode);
+  document.querySelectorAll('.kbModeBtn').forEach((btn) => {
+    const active = btn.getAttribute('data-kb-mode') === keyboardMode;
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const numPad = document.querySelector('.numPad');
+  const qwertyPad = document.getElementById('qwertyPad');
+  if (numPad) numPad.hidden = keyboardMode === 'qwerty';
+  if (qwertyPad) qwertyPad.hidden = keyboardMode !== 'qwerty';
+  renderHints();
+}
+
+function setKeyboardMode(mode) {
+  if (!KEYBOARD_MODES.includes(mode) || mode === keyboardMode) return;
+  clearMultiTap();
+  keyboardMode = mode;
+  qwertyShift = false;
+  qwertyNumbers = false;
+  saveKeyboardPref();
+  buildQwertyPad();
+  applyKeyboardMode();
+  showToast(mode === 'qwerty' ? 'QWERTY keyboard' : 'Legacy 123 keyboard');
+}
+
+function qwertyMakeKey(label, attrs, className) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `qKey${className ? ' ' + className : ''}`;
+  btn.textContent = label;
+  Object.keys(attrs).forEach((name) => btn.setAttribute(name, attrs[name]));
+  btn.addEventListener('click', () => handleQwertyKey(btn));
+  return btn;
+}
+
+function buildQwertyPad() {
+  const pad = document.getElementById('qwertyPad');
+  if (!pad || pad.dataset.built === '1') return;
+  while (pad.firstChild) pad.removeChild(pad.firstChild);
+
+  const rows = qwertyNumbers ? QWERTY_NUMBER_ROWS : QWERTY_ROWS;
+  rows.forEach((chars) => {
+    const row = document.createElement('div');
+    row.className = 'qRow';
+    chars.forEach((ch) => {
+      const label = (!qwertyNumbers && qwertyShift && /^[a-z]$/.test(ch)) ? ch.toUpperCase() : ch;
+      row.appendChild(qwertyMakeKey(label, { 'data-qchar': ch }, ''));
+    });
+    pad.appendChild(row);
+  });
+
+  const actions = document.createElement('div');
+  actions.className = 'qRow';
+  actions.appendChild(qwertyMakeKey('⇧', { 'data-qaction': 'shift', 'aria-label': 'Shift' },
+    qwertyShift && !qwertyNumbers ? 'qAction qOn' : 'qAction'));
+  actions.appendChild(qwertyMakeKey(qwertyNumbers ? 'ABC' : '#123', { 'data-qaction': 'layout' }, 'qAction qWide'));
+  actions.appendChild(qwertyMakeKey('⌫', { 'data-qaction': 'backspace', 'aria-label': 'Backspace' }, 'qAction'));
+  actions.appendChild(qwertyMakeKey('space', { 'data-qaction': 'space' }, 'qAction qWide'));
+  actions.appendChild(qwertyMakeKey('↵', { 'data-qaction': 'send', 'aria-label': 'Send' }, 'qAction'));
+  pad.appendChild(actions);
+  pad.dataset.built = '1';
+}
+
+function rebuildQwertyPad() {
+  const pad = document.getElementById('qwertyPad');
+  if (!pad) return;
+  delete pad.dataset.built;
+  buildQwertyPad();
+}
+
+function handleQwertyKey(btn) {
+  haptic();
+  const action = btn.getAttribute('data-qaction');
+  if (action === 'shift') {
+    qwertyShift = !qwertyShift;
+    rebuildQwertyPad();
+    return;
+  }
+  if (action === 'layout') {
+    qwertyNumbers = !qwertyNumbers;
+    qwertyShift = false;
+    rebuildQwertyPad();
+    return;
+  }
+  if (action === 'backspace') { kbBackspace(); return; }
+  if (action === 'space') { kbInsert(' '); return; }
+  if (action === 'send') { kbSend(); return; }
+
+  const ch = btn.getAttribute('data-qchar') || '';
+  const value = (!qwertyNumbers && qwertyShift && /^[a-z]$/.test(ch)) ? ch.toUpperCase() : ch;
+  kbInsert(value);
+}
+
+// Shared hooks let KADUNDA's custom chat composer use the same typing rules.
+window.__keyboard = {
+  getMode: () => keyboardMode,
+  setMode: setKeyboardMode,
+  digit: handleLegacyDigit,
+  insert: kbInsert,
+  backspace: kbBackspace,
+  clear: kbClear,
+  send: kbSend,
+};
 
 function haptic(ms = 8) {
   try {
@@ -395,6 +625,7 @@ async function render(options = {}) {
   currentContent = content;
   currentDataset = dataset;
   inputBuffer = '';
+  clearMultiTap();
   submitting = false;
   starPending = false;
   starBuffer = '';
@@ -487,6 +718,7 @@ function speak(text) {
 // ============================================================
 
 function handleDigit(digit) {
+  clearMultiTap();
   if (starPending) { resolveStar(digit); return; }
 
   if (isInputMode()) {
@@ -698,8 +930,32 @@ const SESSION_KEY = 'ussd_enhanced_session_v1';
 const TOKEN_KEY = 'ussd_resume_token_v1';
 const TOKEN_TTL = 24 * 60 * 60 * 1000;
 
-const accessibility = { language: 'en', fontSize: 'normal', highContrast: false, voiceEnabled: false };
+const accessibility = { language: 'en', fontSize: 'normal', highContrast: false, voiceEnabled: false, keyboardMode: 'legacy' };
 const userPrefs = { lastRecipient: null, favoriteAmounts: [], recentContacts: [], lastTransaction: null };
+
+// ---- Keyboard layouts ---------------------------------------------------
+// Legacy multi-tap keeps the feature-phone habit: press 5 once = J, twice = K,
+// three times = L. QWERTY swaps into the same keypad area when toggled.
+const KEYBOARD_MODES = ['legacy', 'qwerty'];
+const MULTITAP_CHARS = {
+  '1': '.,?!', '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
+  '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz', '0': ' ',
+};
+const MULTITAP_MS = 900;
+let keyboardMode = 'legacy';
+let multiTap = null;
+let qwertyShift = false;
+let qwertyNumbers = false;
+const QWERTY_ROWS = [
+  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+  ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+];
+const QWERTY_NUMBER_ROWS = [
+  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
+  ['@', '#', '*', '+', '-', '/', '(', ')'],
+  ['.', ',', '?', '!', ':', ';', "'", '"', '_'],
+];
 
 function saveState() {
   try {
@@ -716,6 +972,24 @@ const PREFS_KEY = 'ussd_prefs_v1';
 const ACCESS_KEY = 'ussd_access_v1';
 const LANGUAGES = ['en', 'sw'];
 const FONT_SIZES = ['small', 'normal', 'large'];
+
+function loadKeyboardPref() {
+  try {
+    const acc = JSON.parse(localStorage.getItem(ACCESS_KEY) || 'null');
+    if (acc && KEYBOARD_MODES.includes(acc.keyboardMode)) keyboardMode = acc.keyboardMode;
+  } catch (e) { /* ignore corrupt or unavailable storage */ }
+  accessibility.keyboardMode = keyboardMode;
+}
+
+function saveKeyboardPref() {
+  accessibility.keyboardMode = keyboardMode;
+  try {
+    const acc = JSON.parse(localStorage.getItem(ACCESS_KEY) || 'null');
+    const next = (acc && typeof acc === 'object' && !Array.isArray(acc)) ? acc : {};
+    next.keyboardMode = keyboardMode;
+    localStorage.setItem(ACCESS_KEY, JSON.stringify(next));
+  } catch (e) { /* ignore */ }
+}
 
 function loadState() {
   try {
@@ -749,6 +1023,10 @@ function loadState() {
       if (FONT_SIZES.includes(acc.fontSize)) accessibility.fontSize = acc.fontSize;
       if (typeof acc.highContrast === 'boolean') accessibility.highContrast = acc.highContrast;
       if (typeof acc.voiceEnabled === 'boolean') accessibility.voiceEnabled = acc.voiceEnabled;
+      if (KEYBOARD_MODES.includes(acc.keyboardMode)) {
+        keyboardMode = acc.keyboardMode;
+        accessibility.keyboardMode = keyboardMode;
+      }
     }
   } catch (e) { /* ignore corrupt or unavailable storage */ }
 }
@@ -919,12 +1197,16 @@ const EnhancementEngine = {
     saveState();
     if (accessibility.voiceEnabled) speak('Voice enabled');
   },
+  setKeyboardMode(mode) { setKeyboardMode(mode); },
+  getKeyboardMode() { return keyboardMode; },
   applyAccessibility() {
     const root = document.documentElement;
     const mult = accessibility.fontSize === 'small' ? '0.85' : accessibility.fontSize === 'large' ? '1.25' : '1';
     root.style.setProperty('--font-mult', mult);
     document.body.classList.toggle('high-contrast', accessibility.highContrast);
     root.lang = accessibility.language;
+    if (KEYBOARD_MODES.includes(accessibility.keyboardMode)) keyboardMode = accessibility.keyboardMode;
+    applyKeyboardMode();
   },
   getAccessibility() { return { ...accessibility }; },
 
@@ -1131,23 +1413,29 @@ function bindUI() {
       const key = btn.getAttribute('data-key');
       if (key === '*') handleStar();
       else if (key === '#') handleSend();
+      else if (keyboardMode === 'legacy' && legacyTextTarget()) handleLegacyDigit(key);
       else handleDigit(key);
     });
   });
 
+  // Quick switch between legacy multi-tap and QWERTY in the same keypad area.
+  document.querySelectorAll('.kbModeBtn').forEach((btn) => {
+    btn.addEventListener('click', () => setKeyboardMode(btn.getAttribute('data-kb-mode')));
+  });
+
   // Long-press: 0 → '+', Del → clear all, * → help
   const zero = document.querySelector('.numPad .btn[data-key="0"]');
-  bindHold(zero, () => insertChar('+'));
+  bindHold(zero, () => kbInsert('+'));
   const starKey = document.querySelector('.numPad .btn[data-key="*"]');
   bindHold(starKey, () => shortcutHelp());
   const delBtn = document.querySelector('.actionsPad [data-action="del"]');
-  bindHold(delBtn, () => handleClear());
+  bindHold(delBtn, () => kbClear());
 
   // Symbol strip (+, −, ., /, @, _, *, #)
   document.querySelectorAll('.symbolPad .sym').forEach((key) => {
     key.addEventListener('click', () => {
       haptic();
-      insertChar(key.getAttribute('data-char'));
+      kbInsert(key.getAttribute('data-char'));
     });
   });
 
@@ -1171,9 +1459,9 @@ function bindUI() {
       haptic();
       const action = btn.getAttribute('data-action');
       if (action === 'back') handleBack();
-      else if (action === 'del') handleBackspace();
-      else if (action === 'clear') handleClear();
-      else if (action === 'send') handleSend();
+      else if (action === 'del') kbBackspace();
+      else if (action === 'clear') kbClear();
+      else if (action === 'send') kbSend();
       else if (action === 'help') shortcutHelp();
       else if (action === 'menu') goHome();
     });
@@ -1184,18 +1472,22 @@ function bindUI() {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     if (currentStatus === 'transition' || currentStatus === 'error') return;
 
-    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleDigit(e.key); }
-    else if (e.key === '+' && isInputMode()) { e.preventDefault(); insertChar('+'); }
+    if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
+      if (keyboardMode === 'legacy' && legacyTextTarget()) handleLegacyDigit(e.key);
+      else handleDigit(e.key);
+    }
+    else if (e.key === '+' && isInputMode()) { e.preventDefault(); kbInsert('+'); }
     else if (/^[a-zA-Z]$/.test(e.key) && isInputMode() && /^(account|text)$/.test(inferKind())) {
       e.preventDefault();
-      insertChar(e.key);
+      kbInsert(e.key);
     }
-    else if (/^[.,;:/@_\-]$/.test(e.key) && isInputMode()) { e.preventDefault(); insertChar(e.key); }
+    else if (/^[.,;:/@_\-?!'"()]$/.test(e.key) && isInputMode()) { e.preventDefault(); kbInsert(e.key); }
     else if (e.key === '*') { e.preventDefault(); handleStar(); }
     else if (e.key === '#') { e.preventDefault(); handleSend(); }
-    else if (e.key === 'Backspace') { e.preventDefault(); handleBackspace(); }
-    else if (e.key === 'Delete') { e.preventDefault(); handleClear(); }
-    else if (e.key === 'Enter') { e.preventDefault(); handleSend(); }
+    else if (e.key === 'Backspace') { e.preventDefault(); kbBackspace(); }
+    else if (e.key === 'Delete') { e.preventDefault(); kbClear(); }
+    else if (e.key === 'Enter') { e.preventDefault(); kbSend(); }
     else if (e.key === 'Escape') { e.preventDefault(); handleBack(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); moveMenu(-1); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); moveMenu(1); }
@@ -1221,6 +1513,7 @@ function moveMenu(dir) {
 window.__ussd = () => ({
   status: currentStatus,
   buffer: inputBuffer,
+  keyboardMode,
   kind: isInputMode() ? inferKind() : null,
   datasetType: Array.isArray(currentDataset) ? 'menu' : typeof currentDataset,
   stack: (window.EnhancementEngine ? EnhancementEngine.getNavStack().map(s => s.screenId) : []),
@@ -1239,6 +1532,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const breadcrumb = document.getElementById('breadcrumb');
   if (breadcrumb) breadcrumb.style.display = isEnhancedMode() ? 'block' : 'none';
 
+  // Keyboard preference is shared by all three pages, including baseline.
+  loadKeyboardPref();
+  buildQwertyPad();
+  applyKeyboardMode();
   bindUI();
 
   if (isEnhancedMode()) {

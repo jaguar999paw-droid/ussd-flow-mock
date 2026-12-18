@@ -65,13 +65,19 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
   export, and a Device tool that reads exposed read-only facts plus Motion /
   Location sensors with permission. No file is read silently, nothing is
   uploaded (`connect-src 'none'`).
-- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v5`)
+- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v6`)
   precaches the shell and images cache-first, and a web app manifest makes
   KDN addable to a home screen. Registration is an external script
   (`assets/kadunda_pwa.js`); CSP gained `manifest-src 'self'` and
   `worker-src 'self'` only.
 - Responsive sizing tiers for short (`≤800px`, `≤640px` tall) and narrow
   (`≤340px` wide) screens.
+- Dual text input on all three pages: the **123 T9 / ABC QWERTY** switch replaces
+  the numeric pad in place. Legacy mode uses indexed feature-phone multi-tap in
+  free text and the KADUNDA chat composer (`5` = j → k → l); menus, PIN, amount,
+  phone and account fields keep one-press literal digits. QWERTY offers letters,
+  shift, `#123` symbols, backspace, space and send. The choice persists locally
+  in `ussd_access_v1`; physical letters always type directly.
 
 ## Tailnet / multi-device reality
 
@@ -124,6 +130,7 @@ From `tests/` (`npm test`):
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
 | kadunda | 149 passed, 0 failed |
+| keyboard | 50 passed, 0 failed |
 
 The security suite includes tampered-storage checks; both former failures
 were fixed (integers-only favourites loader; contact-name render fixture).
@@ -143,9 +150,9 @@ bash funnel.sh                  # also expose via Tailscale Funnel
 ## Repo state
 
 The KADUNDA milestone is committed on branch `develop` (checkpoint
-`e53cf98`, tagged `kadunda-v1`, pushed to the `fork` remote
-`github.com/jaguar999paw-droid/ussd-flow-mock`) plus a follow-up landing
-commit (cleanup, tunes, Snake touch, PWA). Shared engine files were modified
+`e9d15cf`, tagged `kadunda-v4`, pushed to the `fork` remote
+`github.com/jaguar999paw-droid/ussd-flow-mock`); the dual-keyboard pass is
+included in the latest `develop` commit. Shared engine files were modified
 with KADUNDA kept behind `data-app-mode="kadunda"`. The only deployment is
 the operator's own static server + tailnet Funnel — the site is served
 straight from `src/`, so landing a change is: edit files in `src/`, and the

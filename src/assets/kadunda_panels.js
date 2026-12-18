@@ -1025,7 +1025,7 @@ function kConversation(id) {
 }
 
 function kChatAction(act, m) {
-  if (act === 'chatreply') { K.composer = { id: m.id, to: m.from, text: '' }; kConversation(m.id); return; }
+  if (act === 'chatreply') { K.composer = { id: m.id, to: m.from, text: '', source: m }; kConversation(m.id); return; }
   if (act === 'chatcancel') { K.composer = null; kConversation(m.id); return; }
   if (act === 'chatsend') { kChatSend(m); return; }
   if (act === 'chatcall') { kCallOpen(m.from, m.number || '', false); return; }
@@ -1047,12 +1047,41 @@ function kChatKey(e, m) {
   if (e === 'Enter') { kChatSend(m); return true; }
   if (e === 'Escape') { K.composer = null; kConversation(m.id); return true; }
   if (typeof e === 'string' && e.length === 1 && /[\w .,!?'"@:/+()\-]/.test(e)) {
-    if (K.composer.text.length < 120) K.composer.text += e;
+    // On-screen digits go through the shared multi-tap engine in legacy mode.
+    if (/^[0-9]$/.test(e) && window.__keyboard && typeof window.__keyboard.digit === 'function') {
+      window.__keyboard.digit(e);
+    } else if (K.composer.text.length < 120) {
+      K.composer.text += e;
+    }
     kChatPaint();
     return true;
   }
   return false;
 }
+
+// Shared keyboard hooks: main.js can type into this rich panel composer just
+// like it types into the engine's USSD input buffer.
+window.__kadundaComposerActive = () => !!(K.composer && document.getElementById('kChatText'));
+window.__kadundaComposerText = () => (K.composer ? K.composer.text : '');
+window.__kadundaComposerSet = (value) => {
+  if (!K.composer) return;
+  K.composer.text = String(value == null ? '' : value).slice(0, 120);
+  kChatPaint();
+};
+window.__kadundaComposerInsert = (ch) => {
+  if (!K.composer || K.composer.text.length >= 120) return;
+  K.composer.text += String(ch);
+  kChatPaint();
+};
+window.__kadundaComposerBackspace = () => {
+  if (!K.composer) return;
+  K.composer.text = K.composer.text.slice(0, -1);
+  kChatPaint();
+};
+window.__kadundaComposerSend = () => {
+  const m = K.composer && K.composer.source;
+  if (m) kChatSend(m);
+};
 
 function kChatPaint() {
   const el = document.getElementById('kChatText');

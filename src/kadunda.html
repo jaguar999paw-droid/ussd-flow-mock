@@ -86,6 +86,11 @@
       <div class="sym" data-char="#">#</div>
     </div>
 
+    <div class="keyboardSwitch" role="group" aria-label="Keyboard mode">
+      <button type="button" class="kbModeBtn" data-kb-mode="legacy" aria-pressed="true">123 T9</button>
+      <button type="button" class="kbModeBtn" data-kb-mode="qwerty" aria-pressed="false">ABC QWERTY</button>
+    </div>
+
     <div class="btnSet numPad">
       <div class="keyboardCol">
         <div class="btn" data-key="1"><span class="digit">1</span><span class="sub">.,</span></div>
@@ -106,6 +111,8 @@
         <div class="btn" data-key="#" title="Send / submit"><span class="digit">#</span><span class="sub">↵</span></div>
       </div>
     </div>
+
+    <div class="qwertyPad" id="qwertyPad" aria-label="QWERTY keyboard" hidden></div>
   </div>
 
   <script src="assets/main.js"></script>
