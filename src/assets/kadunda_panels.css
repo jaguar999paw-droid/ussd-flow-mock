@@ -58,8 +58,8 @@ body[data-app-mode="kadunda"][data-kwall="mono"] .display {
 body[data-app-mode="kadunda"] .kLauncher {
   background: color-mix(in srgb, var(--screen-bg) 62%, transparent);
   background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.16));
-  padding: 4px 7px 5px;
-  gap: 4px;
+  padding: 12px 14px 10px;
+  gap: 8px;
   backdrop-filter: blur(0.5px);
 }
 body[data-app-mode="kadunda"][data-ktheme="paper"] .kLauncher,
@@ -346,10 +346,21 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
   overflow: hidden;
 }
 .kDockBtn:active { filter: brightness(1.2); }
-.kLauncher .kGrid { gap: 6px; padding: 4px 2px; }
-.kLauncher .kTile { border-radius: 8px; gap: 4px; padding: 8px 4px 6px; min-width: 0; }
-.kLauncher .kTile .kIcon { font-size: 15px; width: 18px; height: 18px; line-height: 18px; margin: 0 auto; }
-.kLauncher .kTile .kName { font-size: 8px; margin-top: 2px; line-height: 1.2; }
+/* The app grid is a compact centred list, not a screen-filling matrix.
+   Each tile stays small; the larger grid gaps and launcher padding give the
+   list breathing room without enlarging the app containers. */
+.kLauncher .kGrid {
+  flex: 0 1 auto;
+  width: 100%;
+  max-width: 236px;
+  margin: auto;
+  grid-template-rows: repeat(3, minmax(0, auto));
+  gap: 10px;
+  padding: 10px 8px;
+}
+.kLauncher .kTile { border-radius: 8px; gap: 1px; padding: 5px 4px; min-width: 0; }
+.kLauncher .kTile .kIcon { font-size: 12px; width: 14px; height: 14px; line-height: 14px; margin: 0 auto; }
+.kLauncher .kTile .kName { font-size: 7px; margin-top: 1px; line-height: 1.2; }
 .kLauncher .kTile:nth-child(1) .kIcon { color: #ffcf6b; }
 .kLauncher .kTile:nth-child(2) .kIcon { color: #ff9d8a; }
 .kLauncher .kTile:nth-child(3) .kIcon { color: #9fd0ff; }
@@ -359,7 +370,7 @@ body[data-kwall="mono"] .kLock { background-image: linear-gradient(rgba(8, 8, 8,
 .kLauncher .kTile:nth-child(7) .kIcon { color: #f0b6ff; }
 .kLauncher .kTile:nth-child(8) .kIcon { color: #ffb3c8; }
 .kLauncher .kTile:nth-child(9) .kIcon { color: #d8d8d8; }
-.kLauncherFoot { font-size: 8px; padding-top: 4px; align-items: center; gap: 6px; }
+.kLauncherFoot { font-size: 8px; padding-top: 8px; margin-top: 2px; align-items: center; gap: 6px; }
 .kHomeBack {
   appearance: none;
   border: 1px solid var(--k-option-line);
@@ -1101,7 +1112,8 @@ body.high-contrast[data-app-mode="kadunda"] .kpSwitch { border-color: #0f0; back
   .kQuickBtn { padding: 3px 5px; }
   .kHomeDate { font-size: 8px; }
   .kDockBtn { font-size: 8px; padding: 3px 0 2px; }
-  .kLauncher .kTile .kIcon { font-size: 15px; }
+  .kLauncher .kTile .kIcon { font-size: 11px; width: 13px; height: 13px; line-height: 13px; }
+  .kLauncher .kGrid { gap: 8px; padding: 8px 6px; }
   .kpHead { padding: 6px 9px 4px; }
   .kpTitle { font-size: 13px; }
   .kpPosterGrid { gap: 5px; }
@@ -1122,7 +1134,8 @@ body.high-contrast[data-app-mode="kadunda"] .kpSwitch { border-color: #0f0; back
   .kHomeNowArt { width: 18px; height: 18px; }
   .kHomeNowText i { display: none; }
   .kHomePage { gap: 3px; padding: 4px 6px 3px; }
-  .kLauncher .kTile .kIcon { font-size: 13px; }
+  .kLauncher .kTile .kIcon { font-size: 10px; width: 12px; height: 12px; line-height: 12px; }
+  .kLauncher .kGrid { gap: 7px; padding: 7px 5px; max-width: 100%; }
   .kBootLogo { width: 56px; height: 56px; }
   .kBootName { font-size: 16px; }
   .kLockTime { font-size: 28px; }

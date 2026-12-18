@@ -65,7 +65,7 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
   export, and a Device tool that reads exposed read-only facts plus Motion /
   Location sensors with permission. No file is read silently, nothing is
   uploaded (`connect-src 'none'`).
-- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v7`)
+- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v8`)
   precaches the shell and images cache-first, and a web app manifest makes
   KDN addable to a home screen. Registration is an external script
   (`assets/kadunda_pwa.js`); CSP gained `manifest-src 'self'` and

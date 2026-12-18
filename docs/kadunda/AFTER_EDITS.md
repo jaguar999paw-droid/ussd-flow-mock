@@ -411,7 +411,7 @@ APIs.
 | `src/assets/kadunda_panels.js` | `kOkActionLabel()`/`kPaintOk()` name the current action on boot, lock, power wake, launcher, home, panels, stages and USSD screens; `kSpeechText()` builds a short deterministic script; `kSpeakScreen()` reads it with browser `speechSynthesis` or an optional `window.__termuxTts` bridge for `termux-tts-speak`. Exposed as `window.__kadundaSpeak` and `__kadundaPanels.{okLabel,speak,speechText,stopSpeech}`. |
 | `src/assets/kadunda_flow.js` | `kPaintOk()` is repainted from the status tick and immediately on stage/saver transitions; held OK clicks are swallowed so they do not also confirm. |
 | `src/assets/main.js` | Long-press OK is bound to the speak hook and `consumeHold` is exposed through `window.__keyboard` so KADUNDA's capture handlers can suppress the follow-up click. |
-| `src/sw.js` | Cache bumped `kdn-v6` → `kdn-v7` for the changed shell assets. |
+| `src/sw.js` | Cache bumped `kdn-v6` → `kdn-v7` for the changed shell assets (then to `kdn-v8` for the launcher sizing pass). |
 | `tests/kadunda.test.js` | Ten new assertions for the hint states, speech text and the Termux TTS bridge; suite is now **159/159**. |
 
 Browser speech needs no permission and no network, so strict CSP still holds:

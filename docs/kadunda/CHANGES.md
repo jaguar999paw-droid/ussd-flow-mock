@@ -152,3 +152,15 @@ screen without warning, and there was no accessible audio output.
   click is suppressed so a read does not also confirm/send.
 - `sw.js`: `kdn-v6` → `kdn-v7`. `tests/kadunda.test.js` gains ten assertions
   (159 total). Still offline, still `connect-src 'none'`, no new permissions.
+
+---
+
+## 8️⃣ 2026-12-18 update — smaller app tiles
+
+- `kadunda_panels.css`: each launcher tile is now a compact centred component
+  (12px icon, 7px name, 5px 4px padding) instead of a stretched screen-filling
+  box. The grid itself is capped at 236px and centred with `margin: auto`, with
+  larger gaps (10px), grid padding (10px 8px) and launcher padding
+  (12px 14px 10px). Short-screen tiers shrink the icon further.
+- `sw.js`: `kdn-v7` → `kdn-v8`; the launcher sizing assertion in
+  `tests/kadunda.test.js` now checks the small tile / roomy spacing rules.

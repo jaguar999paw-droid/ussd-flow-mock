@@ -418,7 +418,7 @@ function typePin(dom, pin) {
   const panelsJs = fs.readFileSync(path.join(SRC, 'assets', 'kadunda_panels.js'), 'utf8');
   check('home screen has no full-screen scrim', /\.kHomePage \{[^}]*background:\s*transparent/.test(panelCss2));
   check('content well clears its shadow on home', /\.content\.kWallClear \{[^}]*box-shadow:\s*none/.test(flowCss2));
-  check('launcher tiles use compact icons with padding', /\.kTile \{\s*display: flex;[^}]*padding: 8px 4px 6px/.test(flowCss2) && /\.kTile \.kIcon \{[^}]*font-size: 16px/.test(flowCss2));
+  check('launcher tiles are small with roomy spacing around them', /\.kLauncher \.kTile \{ border-radius: 8px; gap: 1px; padding: 5px 4px;/.test(panelCss2) && /\.kLauncher \.kTile \.kIcon \{ font-size: 12px/.test(panelCss2) && /\.kLauncher \.kGrid \{[^}]*max-width: 236px;[^}]*gap: 10px;[^}]*padding: 10px 8px;/.test(panelCss2));
   check('tiny panel text was enlarged', /\.kpSub \{[^}]*font-size:\s*9px/.test(panelCss2) && /\.kpFootNote \{[^}]*font-size:\s*8.5px/.test(panelCss2));
   check('torch attempts the real device torch', /applyConstraints\(\{ advanced: \[\{ torch: true \}\] \}\)/.test(flowJs) && /function kTorchTryReal/.test(flowJs));
   check('torch has graphic beam and status line', /class="kTorchBeam"/.test(flowJs) && /id="kTorchSub"/.test(flowJs) && /\.kTorchBeam \{/.test(flowCss2));
@@ -426,7 +426,7 @@ function typePin(dom, pin) {
   check('messages panel is honest about SMS import', /data-pact="import"/.test(panelsJs) && /SMS inbox is not web-readable/.test(panelsJs));
   check('device panel exposes sensors and imports', /function kDevicePanel/.test(panelsJs) && /data-pact="d:motion"/.test(panelsJs) && /data-pact="d:geo"/.test(panelsJs));
   check('tool list includes device import', /id: 'device', icon: '⬇'/.test(panelsJs));
-  check('service worker cache bumped for shell edits', /CACHE = 'kdn-v7'/.test(fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8')));
+  check('service worker cache bumped for shell edits', /CACHE = 'kdn-v8'/.test(fs.readFileSync(path.join(SRC, 'sw.js'), 'utf8')));
 
   dom.window.kPanelHome();
   dom.window.displayTools();
