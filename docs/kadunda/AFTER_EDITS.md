@@ -273,6 +273,21 @@ Checkpoint first: the whole milestone was committed (`e53cf98`), tagged
 Suites after the pass: interaction 48/48 · security 33/33 · smoke 19
 branches crash=false · kadunda **123/123**.
 
+## 9e. KADUNDA Settings redesign + localhost restart (2026-12-18)
+
+- **Problem:** the Settings panel read as noisy/mismatched (long sub-head,
+  placeholder chevrons, uneven text sizing, busy background).
+- **Change:** `kSettingsPanel()` now uses a short header and grouped
+  Display/Sound/Phone/Info sections inside a `.kpScrollArea` card; status bar
+  sits under Display; no placeholder chevrons on valueless rows; `Change PIN`
+  retained. `kadunda_panels.css` tunes head/section/row/field/pill sizes and
+  gives the card a single theme-driven surface with transparent rows inside.
+- **Restart:** added `restart` to `~/.shortcuts/kadunda` (outside repo) so
+  `~/.shortcuts/kadunda restart` stops the running `python3 -m http.server`
+  and relaunches it, serving the newest `~/ussd-flow-mock/src`.
+- **Cache/tests:** `sw.js` `kdn-v8` → `kdn-v9`; kadunda suite asserts short
+  header/no chevrons/card surface. Full suite green: 48/33/19/162/50.
+
 ## 9d. User's newest photos integrated (replace + add)
 
 Six photos the owner dropped into `src/assets/` were inspected, resized

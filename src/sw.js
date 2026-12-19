@@ -3,7 +3,7 @@
    Tailscale Funnel), so its scope is the whole origin. Cache-first for
    same-origin GETs; navigations fall back to the cached kadunda.html.
    Bump CACHE when the shell assets change incompatibly. */
-const CACHE = 'kdn-v8';
+const CACHE = 'kdn-v9';
 const ASSETS = [
   './',
   'kadunda.html',

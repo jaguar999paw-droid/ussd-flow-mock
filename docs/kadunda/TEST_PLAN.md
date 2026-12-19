@@ -71,6 +71,7 @@ Android phone browser.
 | 7 | Reload, skip boot, wait for three wrong PINs | A hint reveals the demo PIN |
 | 8 | Settings → Lock phone | PIN lock returns |
 | 9 | Settings → Restart | Boot replays, then PIN lock |
+| 9b | `~/.shortcuts/kadunda restart` | Server restarts; `status` shows server+Funnel up; localhost serves newest `src/` (check `sw.js` cache name / changed CSS) |
 | 10 | Settings → Power off, then OK | Dimmed screen; OK boots the phone again |
 | 11 | Settings → Change PIN, set a new PIN, lock and unlock | New PIN works; old PIN is refused |
 

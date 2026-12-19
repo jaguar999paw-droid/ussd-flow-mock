@@ -65,11 +65,17 @@ orientation comes from the keys themselves, the ticker, and `*0` help.
   export, and a Device tool that reads exposed read-only facts plus Motion /
   Location sensors with permission. No file is read silently, nothing is
   uploaded (`connect-src 'none'`).
-- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v8`)
+- Offline/installable: a root service worker (`src/sw.js`, cache `kdn-v9`)
   precaches the shell and images cache-first, and a web app manifest makes
   KDN addable to a home screen. Registration is an external script
   (`assets/kadunda_pwa.js`); CSP gained `manifest-src 'self'` and
   `worker-src 'self'` only.
+- Settings panel is a compact, readable card (short header, Display/Sound/Phone/Info
+  groups, no placeholder chevrons) with the same theme-driven surfaces as the rest
+  of the OS.
+- Localhost restart: `~/.shortcuts/kadunda restart` stops the running static server
+  and starts a fresh one serving `~/ussd-flow-mock/src`, so the newest files are the
+  ones on localhost/Tailnet.
 - Responsive sizing tiers for short (`≤800px`, `≤640px` tall) and narrow
   (`≤340px` wide) screens.
 - Dual text input on all three pages: the **123 T9 / ABC QWERTY** switch replaces

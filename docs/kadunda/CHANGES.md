@@ -164,3 +164,28 @@ screen without warning, and there was no accessible audio output.
   (12px 14px 10px). Short-screen tiers shrink the icon further.
 - `sw.js`: `kdn-v7` → `kdn-v8`; the launcher sizing assertion in
   `tests/kadunda.test.js` now checks the small tile / roomy spacing rules.
+
+---
+
+## 9️⃣ 2026-12-18 update — KADUNDA Settings redesign + localhost restart
+
+**Before:** Settings was a long mixed list with a noisy profile/build sub-head,
+placeholder chevrons on rows with no value, and a surface that read as a
+mismatched background.
+
+**After:**
+
+- `kadunda_panels.js` (`kSettingsPanel`): short `Settings` header; grouped
+  sections (Display, Sound, Phone, Info); status bar under Display; ringtone and
+  screensaver kept as compact pill rows; no placeholder chevrons; `Change PIN`
+  retained; focus-scroll targets the content area.
+- `kadunda_panels.css`: tuned head/section/row/field/pill sizes for readability
+  and added a `.kpScrollArea` card surface with transparent rows inside for a
+  consistent theme-driven background.
+- `~/.shortcuts/kadunda` (outside repo): new `restart` command stops the running
+  `python3 -m http.server $PORT` and starts a fresh one serving
+  `~/ussd-flow-mock/src`, so localhost/Tailnet serve the newest files on disk.
+  `status`/`stop`/`log` unchanged; script is `bash -n` clean.
+- `sw.js`: `kdn-v8` → `kdn-v9`. `tests/kadunda.test.js` now asserts the short
+  header, no placeholder chevrons, and the card surface (162 checks total).
+- CSP unchanged (`connect-src 'none'`, no inline script/style, no network).

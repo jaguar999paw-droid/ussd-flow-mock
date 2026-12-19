@@ -1276,30 +1276,32 @@ function kSettingsPanel(focus) {
       .map(([id, img]) => `<button class="kpWall${K.ui.wall === id ? ' on' : ''}" type="button" data-pact="wl:${id}"><img src="${img}" alt=""><span>${kWallLabel ? kWallLabelFor(id) : id}</span></button>`).join('');
     const saver = K_SAVERS.map((s) => `<button class="kpPill${K.ui.saver === s ? ' on' : ''}" type="button" data-pact="sv:${s}">${s === 0 ? 'Off' : s + 's'}</button>`).join('');
     const rings = K_RINGTONES.map((r) => `<button class="kpPill${K.ui.ringtone === r ? ' on' : ''}" type="button" data-pact="rn:${r}">${kRingLabelFor(r)}</button>`).join('');
+    // Compact single-purpose layout: one short header, grouped sections,
+    // no placeholder values in rows that have none.
     const html = `
-      ${kpHead('Settings', K.ui.profile + ' profile · OS ' + K.ui.build)}
+      ${kpHead('Settings')}
       <div class="kpScrollArea">
       ${kpSection('Display')}
       <div class="kpThemeRow">${themes}</div>
       <div class="kpWallRow">${walls}</div>
       <div class="kpField"><span>Screensaver</span><div class="kpPills">${saver}</div></div>
+      <button class="kpToggleRow" type="button" data-pact="status"><span>Status bar</span>${kpSwitch(K.ui.statusBar)}</button>
       ${kpSection('Sound')}
       <button class="kpToggleRow" type="button" data-pact="beeps"><span>Key beeps</span>${kpSwitch(K.ui.beeps)}</button>
       <button class="kpToggleRow" type="button" data-pact="vibrate"><span>Vibration</span>${kpSwitch(K.ui.vibrate)}</button>
       <div class="kpField"><span>Ringtone</span><div class="kpPills">${rings}</div></div>
       ${kpSection('Phone')}
-      <button class="kpToggleRow" type="button" data-pact="status"><span>Status bar</span>${kpSwitch(K.ui.statusBar)}</button>
       <button class="kpRowBtn" type="button" data-pact="name"><span>My name</span><b>${kHtmlEsc(kState().profile.name || 'Friend')}</b></button>
-      <button class="kpRowBtn" type="button" data-pact="pin"><span>Change PIN</span><b>••••</b></button>
-      <button class="kpRowBtn" type="button" data-pact="lock"><span>Lock phone</span><b>›</b></button>
-      <button class="kpRowBtn" type="button" data-pact="restart"><span>Restart</span><b>›</b></button>
-      <button class="kpRowBtn" type="button" data-pact="power"><span>Power off</span><b>›</b></button>
+      <button class="kpRowBtn" type="button" data-pact="pin"><span>Change PIN</span></button>
+      <button class="kpRowBtn" type="button" data-pact="lock"><span>Lock phone</span></button>
+      <button class="kpRowBtn" type="button" data-pact="restart"><span>Restart</span></button>
+      <button class="kpRowBtn" type="button" data-pact="power"><span>Power off</span></button>
       ${kpSection('Info')}
-      <button class="kpRowBtn" type="button" data-pact="tailnet"><span>Tailnet test card</span><b>›</b></button>
-      <button class="kpRowBtn" type="button" data-pact="about"><span>About KADUNDA</span><b>›</b></button>
-      <button class="kpRowBtn" type="button" data-pact="secret"><span>Secret codes</span><b>›</b></button>
-      <button class="kpRowBtn danger" type="button" data-pact="clear"><span>Clear KADUNDA data</span><b>›</b></button>
-      <button class="kpRowBtn" type="button" data-pact="mpesa"><span>Open M-PESA mock</span><b>↗</b></button>
+      <button class="kpRowBtn" type="button" data-pact="tailnet"><span>Tailnet test card</span></button>
+      <button class="kpRowBtn" type="button" data-pact="about"><span>About KADUNDA</span></button>
+      <button class="kpRowBtn" type="button" data-pact="secret"><span>Secret codes</span></button>
+      <button class="kpRowBtn danger" type="button" data-pact="clear"><span>Clear KADUNDA data</span></button>
+      <button class="kpRowBtn" type="button" data-pact="mpesa"><span>Open M-PESA mock</span></button>
       </div>`;
     kPanelBody(html, {
       hint: '↕ scroll · OK change · * back',
@@ -1311,10 +1313,12 @@ function kSettingsPanel(focus) {
       },
       action: (act) => kSettingsAction(act),
     });
-    const area = document.querySelector('.kpScrollArea');
-    if (area && focus === 'sound') {
-      const sound = Array.from(area.querySelectorAll('.kpSection')).find((s) => /Sound/.test(s.textContent));
-      if (sound) area.scrollTop = sound.offsetTop - 10;
+    if (focus === 'sound') {
+      const c = document.querySelector('.content');
+      if (c) {
+        const sound = Array.from(c.querySelectorAll('.kpSection')).find((s) => /Sound/.test(s.textContent));
+        if (sound) c.scrollTop = sound.offsetTop - 10;
+      }
     }
   });
 }
