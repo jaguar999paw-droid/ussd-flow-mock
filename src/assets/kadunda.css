@@ -518,18 +518,24 @@ body[data-app-mode="kadunda"] .inputEcho { background: var(--k-option-bg); borde
 body[data-app-mode="kadunda"] .echo-label { background: var(--accent); color: var(--screen-bg); }
 body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
 
-/* ---------- Nav pad layout: 3×3 panel, OK at the centre ----------
-   call   ↑    end
-   ‹     OK    ›
-   back   ↓   apps
-   OK sits between up/down and left/right, larger than its neighbours. */
+/* ---------- Nav pad layout: compact 3×3 (no call/back, no symbol row) ----------
+   ‹    ↑    ›
+  end   OK  apps
+   ·    ↓    ·        (spacers keep the grid even) */
 .navPad {
   display: grid;
-  grid-template-columns: 1fr 1.3fr 1fr;
-  grid-template-rows: 1fr 1.28fr 1fr;
-  gap: 7px;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  grid-template-rows: 1fr 1.2fr 1fr;
+  gap: 6px;
   padding: 6px;
   align-items: stretch;
+}
+.navPad .btn.spacer {
+  visibility: hidden;
+  pointer-events: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
 }
 .navPad .btn {
   display: flex;
@@ -544,12 +550,6 @@ body[data-app-mode="kadunda"] .echo-caret { background: var(--accent); }
   border: 1px solid #05090b;
   border-top-color: color-mix(in srgb, var(--accent) 55%, #43545a 45%);
   color: var(--key-ink);
-}
-.navPad .btn.call {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ok-1) 85%, #fff 15%), var(--ok-2));
-  border-top-color: #63c98d;
-  color: #f4fff7;
-  font-weight: 700;
 }
 .navPad .btn[data-key="end"] {
   background: linear-gradient(var(--cancel-1), var(--cancel-2));

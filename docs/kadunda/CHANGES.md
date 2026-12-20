@@ -189,3 +189,85 @@ mismatched background.
 - `sw.js`: `kdn-v8` → `kdn-v9`. `tests/kadunda.test.js` now asserts the short
   header, no placeholder chevrons, and the card surface (162 checks total).
 - CSP unchanged (`connect-src 'none'`, no inline script/style, no network).
+
+---
+
+## 2026-12-20 — lock-screen input, compact slider, calmer shadows, readable text
+
+| File | Change |
+| --- | --- |
+| `src/assets/kadunda_panels.js` | Lock-screen click capture lets `.kbModeBtn` and layout/shift keys through, and maps QWERTY `data-qchar`/`data-qaction` keys to the PIN buffer. Exposes `__kadundaLocked()` and `__kadundaLockKey(k)`. Launcher Settings routes to `kSettingsPanel()`. Rich settings body text is bolded. |
+| `src/assets/main.js` | Physical keydown defers to the lock screen and forwards digits/Backspace/Enter/Escape to `__kadundaLockKey` instead of the USSD buffer. |
+| `src/index.html`, `src/enhanced_index.html`, `src/kadunda.html` | Replaced the wide mode buttons with a slender `KB` segmented slider (`123` / `ABC`). |
+| `src/assets/style.css` | Slider track/buttons restyled thin; numpad and QWERTY key padding reduced; display backlight glow tightened; `.content` larger, 600 weight, 1.6 line-height. |
+| `src/assets/kadunda_panels.css` | Launcher grid stretches to 3 even, scrollable columns; settings isolated into `.kpGroup` cards; last-applied overrides for bolder screen text and restrained shadows. |
+| `src/sw.js` | `kdn-v10` → `kdn-v11`. |
+| `tests/keyboard.test.js` | 13 new assertions: slider markup, compact CSS, mode switching and PIN entry on the lock screen (QWERTY numbers, legacy, physical). |
+| `tests/kadunda.test.js` | Grid/group assertions and the `kdn-v11` cache check. |
+
+Result: the phone can be unlocked with any of the three keyboards, the mode
+switch is a small slider, keys take less vertical space, shadows are subdued,
+and written content is easier to read — with strict CSP/local-first intact.
+
+---
+
+## 2026-12-20 — personal preferences, enumerated screen sizes, landscape, key cleanup
+
+| File | Change |
+| --- | --- |
+| `src/assets/kadunda_flow.js` | Added `K.ui.screen` (`compact|normal|large|xlarge`) with validation/default, `kApplyUi()` sets `data-kscreen`, new `kSetScreen()`/`kCycleScreen()`, classic settings menu gains a Screen size row. |
+| `src/assets/kadunda_panels.js` | Settings panel adds a Screen size pill group (`sz:*`) and action; `__kadundaPanels` exposes `setScreen`/`screen`; removed the dedicated apps-key capture branch. |
+| `src/index.html`, `src/enhanced_index.html`, `src/kadunda.html` | Removed duplicate `call`/`back` nav keys and the always-on symbol row; KADUNDA nav is a compact six-key pad; all pages wrap keypad controls in `.controls`. |
+| `src/assets/style.css` | `.controls` base + landscape two-column grid (`screen`/`controls`) and four screen-size presets. |
+| `src/assets/kadunda.css` | Compact 3×3 nav layout without call/back/apps, spacer styling, removed call/cancel-specific rules. |
+| `src/sw.js` | Cache `kdn-v13`. |
+| `tests/kadunda.test.js` | 8 new assertions for screen-size presets, settings group, landscape CSS and removed keys; updated apps-key assertions. |
+| `tests/interaction.test.js` | `sym()` falls back to physical-key injection now that the symbol strip is gone. |
+
+Result: preferences (PIN, wallpaper, ringtone, playlists, theme, now screen
+size) remain local and personal; the shell adapts to four screen sizes and a
+side-by-side landscape layout; duplicate keys are gone. Strict CSP/local-first
+intact.
+
+---
+
+## 2026-12-20 — attack-surface reduction
+
+| File | Change |
+| --- | --- |
+| `src/assets/kadunda_flow.js` | Added bounded sanitizers for all localStorage-backed state, manual contact entry and Contact Picker/vCard imports; salted PIN hash with legacy migration; safe image URL allowlist; clamped ratings and phone numbers. |
+| `src/assets/kadunda_panels.js` | Hashed PIN verification, rate-limited unlock with reload-persistent cooldown, no PIN hints, idle/tab-hide auto-lock, speech redaction, local-only debug hooks. |
+| `src/index.html`, `src/enhanced_index.html`, `src/kadunda.html` | `referrer: no-referrer` and `noindex,nofollow` meta tags. |
+| `src/sw.js` | Cache `kdn-v14`. |
+| `tests/kadunda.test.js` | 12 new hardening assertions (PIN storage, migration, cooldown, public-hook gating, tampered-state sanitisation, XSS). |
+| `~/.shortcuts/kadunda` (outside repo) | Server binds to loopback only. |
+
+Result: strict CSP/local-first intact; casual storage inspection, brute-force,
+stored XSS, oversized-value DoS, public debug access and tab-hide leaks closed.
+A four-digit demo PIN still cannot resist a determined offline attacker — real
+accounts need a server-side verifier.
+
+---
+
+## 2026-12-20 — KADUNDA-feel settings bars
+
+| File | Change |
+| --- | --- |
+| `src/assets/kadunda_panels.js` | `kpSection(title, cls)` optional class; settings markup uses `.kpSetBar` rows with `.kpBarLabel` / `.kpBarValue`, enabled-state classes, a scroll cue, inner scroll listener and `kSettingsScrollFx()`; `scrollContent()` scrolls the settings area when present. |
+| `src/assets/kadunda_panels.css` | New "Settings: one themed bar per option" block: theme-token gradients, alternating bars, accent inset for selected bars, 10px labels/values, 8px inner padding, 32px minimum bar height, ellipsis truncation, high-contrast support, compact-screen tier, edge-fade mask and scroll cue styling. |
+| `src/sw.js` | Cache `kdn-v15`. |
+| `tests/kadunda.test.js` | Five new assertions: themed bars exist, long values truncate, text keeps full strength, scroll fade/cue present, bar colours come from theme tokens. |
+
+Non-goals: no new fonts, no network assets, no inline styles, no change to the
+strict CSP. Classic text-menu settings remain as the fallback path.
+
+## 2026-12-20 — Flaky PIN-persistence assertion made deterministic
+
+The security suite's `PIN not in sessionStorage` check searched the raw
+serialised store for the substring `9182`. The resume token legitimately holds
+millisecond timestamps, and a 4-digit PIN occurs inside such timestamps by
+chance (11 matches in a 10-second window), so the assertion failed
+intermittently. It now parses each stored value and checks actual field values
+(string, number, array or object), still catching a real PIN field, a PIN inside
+a message, or a numeric PIN while ignoring digits inside timestamps. Verified
+with five consecutive full-suite runs: 48/48, 33/33, smoke 19, 189/189, 63/63.

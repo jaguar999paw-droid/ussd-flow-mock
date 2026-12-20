@@ -36,24 +36,39 @@ const K = {
 };
 
 function kLoad() {
+  const empty = () => ({
+    profile: { name: 'Friend' }, playlists: [], favourites: [], recent: [],
+    movieBucket: kSeedMovies(), transfers: [], inbox: [], recommendations: [],
+    messages: kSeedMessages(), sent: [], contacts: kSeedContacts(), calls: kSeedCalls(),
+  });
   try {
     const raw = JSON.parse(localStorage.getItem(K.STORE) || 'null');
-    if (raw && typeof raw === 'object') return {
-      profile: { name: String((raw.profile && raw.profile.name) || 'Friend') },
-      playlists: Array.isArray(raw.playlists) ? raw.playlists.slice(0, 30) : [],
-      favourites: Array.isArray(raw.favourites) ? raw.favourites.slice(0, 100) : [],
-      recent: Array.isArray(raw.recent) ? raw.recent.slice(0, 30) : [],
-      movieBucket: Array.isArray(raw.movieBucket) && raw.movieBucket.length ? raw.movieBucket.slice(0, 200) : kSeedMovies(),
-      transfers: Array.isArray(raw.transfers) ? raw.transfers.slice(0, 100) : [],
-      inbox: Array.isArray(raw.inbox) ? raw.inbox.slice(0, 100) : [],
-      recommendations: Array.isArray(raw.recommendations) ? raw.recommendations.slice(0, 100) : [],
-      messages: Array.isArray(raw.messages) ? raw.messages.slice(0, 100) : kSeedMessages(),
-      sent: Array.isArray(raw.sent) ? raw.sent.slice(0, 100) : [],
-      contacts: Array.isArray(raw.contacts) ? raw.contacts.slice(0, 100) : kSeedContacts(),
-      calls: Array.isArray(raw.calls) ? raw.calls.slice(0, 100) : kSeedCalls(),
+    if (!raw || typeof raw !== 'object') return empty();
+    const track = (t) => ({ id: kStr(t.id, 40), name: kStr(t.name, 80), artist: kStr(t.artist, 80), size: kNum(t.size, 0, 1e12, 0), at: kStr(t.at, 40) });
+    const fileRec = (t) => ({ id: kStr(t.id, 40), name: kStr(t.name, 80), direction: kStr(t.direction, 20), type: kStr(t.type, 20), at: kStr(t.at, 40), size: kNum(t.size, 0, 1e12, 0) });
+    const msg = (m) => ({ id: kStr(m.id, 40), from: kStr(m.from, 40), body: kStr(m.body, 500), at: kStr(m.at, 40), number: kPhone(m.number), read: kBool(m.read) });
+    const movie = (m) => ({ id: kStr(m.id, 40), title: kStr(m.title, 100), year: kStr(m.year, 10), poster: kImg(m.poster), status: m.status === 'watched' ? 'watched' : 'want', rating: kInt(m.rating, 0, 5, 0), note: kStr(m.note, 300) });
+    const rec = (r) => ({ id: kStr(r.id, 40), kind: r.kind === 'movie' ? 'movie' : 'music', title: kStr(r.title, 60), note: kStr(r.note, 100), at: kStr(r.at, 40) });
+    const contact = (c) => ({ id: kStr(c.id, 40), name: kStr(c.name, 60), number: kPhone(c.number) });
+    const call = (c) => ({ id: kStr(c.id, 40), name: kStr(c.name, 60), number: kPhone(c.number), type: c.type === 'missed' ? 'missed' : 'out', at: kStr(c.at, 40) });
+    const messages = kCleanList(raw.messages, 100, msg);
+    const contacts = kCleanList(raw.contacts, 100, contact);
+    const movies = kCleanList(raw.movieBucket, 200, movie);
+    return {
+      profile: { name: kStr(raw.profile && raw.profile.name, 32) || 'Friend' },
+      playlists: kCleanList(raw.playlists, 30, (p) => ({ id: kStr(p.id, 40), name: kStr(p.name, 80), tracks: kCleanList(p.tracks, 200, track) })),
+      favourites: kCleanList(raw.favourites, 100, track),
+      recent: kCleanList(raw.recent, 30, track),
+      movieBucket: movies.length ? movies : kSeedMovies(),
+      transfers: kCleanList(raw.transfers, 100, fileRec),
+      inbox: kCleanList(raw.inbox, 100, fileRec),
+      recommendations: kCleanList(raw.recommendations, 100, rec),
+      messages: messages.length ? messages : kSeedMessages(),
+      sent: kCleanList(raw.sent, 100, msg),
+      contacts: contacts.length ? contacts : kSeedContacts(),
+      calls: kCleanList(raw.calls, 100, call),
     };
-  } catch (e) { /* ignore */ }
-  return { profile: { name: 'Friend' }, playlists: [], favourites: [], recent: [], movieBucket: kSeedMovies(), transfers: [], inbox: [], recommendations: [], messages: kSeedMessages(), sent: [], contacts: kSeedContacts(), calls: kSeedCalls() };
+  } catch (e) { return empty(); }
 }
 
 function kSave(state) {
@@ -793,6 +808,8 @@ function displayRecommendations() {
 }
 
 function displaySettings() {
+  // Prefer the rich settings panel (KADUNDA OS) when available.
+  if (typeof kSettingsPanel === 'function') return kSettingsPanel();
   kPush('settings', 'Settings');
   const menu = buildSettingsMenu();
   return render({
@@ -813,6 +830,7 @@ function buildSettingsMenu() {
     null,
     { title: `Theme: ${kThemeLabel()}`, confirm: kCycleTheme },
     { title: `Wallpaper: ${kWallLabel()}`, confirm: kCycleWall },
+    { title: `Screen size: ${K_SCREEN_LABELS[K.ui.screen || 'normal']}`, confirm: kCycleScreen },
     { title: `Screensaver: ${kSaverLabel()}`, confirm: kCycleSaver },
     { title: `Key beeps: ${K.ui.beeps ? 'On' : 'Off'}`, confirm: kToggleBeeps },
     { title: `Vibration: ${K.ui.vibrate ? 'On' : 'Off'}`, confirm: kToggleVibrate },
@@ -944,6 +962,7 @@ const K_RINGTONES = ['nokia', 'beep', 'mosquito', 'ascend'];
 const K_PROFILES = ['general', 'silent', 'meeting', 'outdoor'];
 
 function kUiDefaults() {
+  const salt = kPinSalt();
   return {
     theme: 'nokia',
     wall: 'sunset',
@@ -959,7 +978,9 @@ function kUiDefaults() {
     battery: 87,
     imei: kFakeImei(),
     build: '1.1-retro',
-    pin: '1234',
+    pinHash: kPinHash('1234', salt),
+    pinSalt: salt,
+    screen: 'normal',
   };
 }
 
@@ -990,20 +1011,44 @@ function kUiLoad() {
     battery: Number.isFinite(Number(raw.battery)) ? Math.max(0, Math.min(100, Number(raw.battery))) : d.battery,
     imei: typeof raw.imei === 'string' && /^\d{15}$/.test(raw.imei) ? raw.imei : d.imei,
     build: d.build,
-    pin: typeof raw.pin === 'string' && /^\d{4}$/.test(raw.pin) ? raw.pin : d.pin,
+    pinHash: typeof raw.pinHash === 'string' && /^[0-9a-f]{8}$/.test(raw.pinHash) ? raw.pinHash : d.pinHash,
+    pinSalt: typeof raw.pinSalt === 'string' && /^[0-9a-f]{16}$/.test(raw.pinSalt) ? raw.pinSalt : d.pinSalt,
+    screen: ['compact','normal','large','xlarge'].includes(raw.screen) ? raw.screen : d.screen,
   };
+  // Migrate legacy plaintext PINs once, then drop the field permanently.
+  if (/^\d{4}$/.test(raw.pin)) {
+    K.ui.pinSalt = kPinSalt();
+    K.ui.pinHash = kPinHash(raw.pin, K.ui.pinSalt);
+    kSaveUi();
+  }
 }
 
 function kSaveUi() {
   try { localStorage.setItem(K.UI, JSON.stringify(K.ui)); } catch (e) { showToast('Settings storage unavailable'); }
 }
 
+const K_SCREEN_SIZES = ['compact', 'normal', 'large', 'xlarge'];
+const K_SCREEN_LABELS = { compact: 'Compact', normal: 'Normal', large: 'Large', xlarge: 'XL' };
+
 function kApplyUi() {
   if (!K.ui) return;
   document.body.setAttribute('data-ktheme', K.ui.theme);
   document.body.setAttribute('data-kwall', K.ui.wall);
+  document.body.setAttribute('data-kscreen', K.ui.screen || 'normal');
   document.body.classList.toggle('k-hide-status', !K.ui.statusBar);
   kPaintStatus();
+}
+
+function kSetScreen(size) {
+  if (!K_SCREEN_SIZES.includes(size)) return;
+  K.ui.screen = size;
+  kSaveUi();
+  kApplyUi();
+}
+
+function kCycleScreen() {
+  const i = K_SCREEN_SIZES.indexOf(K.ui.screen);
+  kSetScreen(K_SCREEN_SIZES[(i + 1) % K_SCREEN_SIZES.length]);
 }
 
 function kThemeLabel() {
@@ -1039,6 +1084,48 @@ function kUnread() {
 }
 function kHtmlEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Security helpers: anything read back from localStorage or injected into
+// innerHTML is reduced to a known shape, a bounded size and a safe URL scheme.
+function kStr(v, max) { return String(v == null ? '' : v).slice(0, max || 80); }
+function kNum(v, min, max, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+}
+function kInt(v, min, max, fallback) { return Math.floor(kNum(v, min, max, fallback)); }
+function kBool(v) { return v === true; }
+function kPhone(v) { return kStr(v, 20).replace(/[^\d+*#\s-]/g, ''); }
+// Attribute contexts must also reject quotes/backticks that could break out
+// of a template-literal HTML attribute before kHtmlEsc runs.
+function kAttr(v, max) { return kStr(v, max).replace(/[\u0000-\u001f\u007f<>"'`]/g, ''); }
+function kImg(v, fallback) {
+  const s = kStr(v, 240);
+  return /^(assets\/[\w./-]+|data:image\/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+)$/.test(s)
+    ? s : (fallback || 'assets/img/poster-neon.jpg');
+}
+function kCleanList(arr, max, fn) {
+  return Array.isArray(arr)
+    ? arr.slice(0, max).map((v) => (v && typeof v === 'object' ? fn(v) : null)).filter(Boolean)
+    : [];
+}
+function kPinSalt() {
+  const a = new Uint8Array(8);
+  if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(a);
+  else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+function kPinHash(pin, salt) {
+  // Salted FNV-1a. A four-digit demo PIN cannot survive offline brute force;
+  // the real defence is rate limiting in kLockCheck. Hashing at least keeps
+  // the PIN out of plaintext storage, logs and debug output.
+  let h = 0x811c9dc5;
+  const s = String(salt || '') + ':' + String(pin || '');
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+function kPinVerify(pin) {
+  return /^\d{4}$/.test(String(pin || '')) && kPinHash(pin, K.ui.pinSalt) === K.ui.pinHash;
 }
 
 // ---------------- Audio (Web Audio, no files) ----------------
@@ -2323,8 +2410,8 @@ function kHandleContact(value) {
   const raw = String(value || getLastUserInput() || '').trim();
   const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
   if (parts.length < 2) return showError('Use: name, number').then(kContactPrompt);
-  const name = parts[0].slice(0, 24);
-  const number = parts.slice(1).join('').replace(/[^\d+]/g, '').slice(0, 15);
+  const name = kAttr(parts[0], 24);
+  const number = kPhone(parts.slice(1).join('').replace(/[^\d+]/g, '')).slice(0, 15);
   if (!name || number.replace(/\D/g, '').length < 7) return showError('Check the number').then(kContactPrompt);
   kCommit((s) => { s.contacts.unshift({ id: kId('ct'), name, number }); });
   showToast('Contact saved');

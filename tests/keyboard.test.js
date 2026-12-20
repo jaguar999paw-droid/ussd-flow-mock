@@ -142,6 +142,48 @@ function doc(dom) { return dom.window.document; }
   ['5', '5', '5'].forEach((key) => keydown(dom, key));
   check('physical digits multi-tap in legacy free text', buffer(dom) === 'l', buffer(dom));
 
+  console.log('\n=== KEYBOARD: compact slider markup ===');
+  ['index.html', 'enhanced_index.html', 'kadunda.html'].forEach((page) => {
+    const html = fs.readFileSync(path.join(SRC, page), 'utf8');
+    check(page + ' uses the slender segmented slider',
+      /class="kbSwitchTrack"/.test(html) && /class="kbSwitchLabel">KB</.test(html));
+  });
+  const styleCss = fs.readFileSync(path.join(SRC, 'assets/style.css'), 'utf8');
+  check('slider buttons are compact', /\.kbModeBtn\s*\{[^}]*padding:\s*2px 7px/.test(styleCss));
+  check('qwerty keys have a reduced height', /\.qwertyPad \.qKey\s*\{[^}]*padding:\s*4px 0/.test(styleCss));
+
+  console.log('\n=== KEYBOARD: switching modes on the lock screen ===');
+  const lockDom = makeDom('kadunda.html', 'kadunda', ['main.js', 'kadunda_flow.js', 'kadunda_panels.js']);
+  await sleep(80);
+  lockDom.window.__kadundaPanels.bootSkip();
+  await sleep(60);
+  check('lock screen is active', lockDom.window.__kadundaLocked() === true);
+
+  click(lockDom, '.kbModeBtn[data-kb-mode="qwerty"]');
+  check('slider switches to qwerty while locked', lockDom.window.__keyboard.getMode() === 'qwerty');
+  check('qwerty pad is usable on the lock screen', doc(lockDom).getElementById('qwertyPad').hidden === false);
+  click(lockDom, '#qwertyPad [data-qaction="layout"]');
+  check('numbers layout is reachable on the lock screen',
+    doc(lockDom).querySelectorAll('#qwertyPad .qKey[data-qchar]').length >= 10);
+  ['1', '2', '3', '4'].forEach((digit) => {
+    const el = Array.from(doc(lockDom).querySelectorAll('#qwertyPad .qKey[data-qchar]'))
+      .find((n) => n.getAttribute('data-qchar') === digit);
+    el.dispatchEvent(new lockDom.window.MouseEvent('click', { bubbles: true }));
+  });
+  check('PIN can be typed from the qwerty numbers pad', lockDom.window.__kadundaLocked() === false);
+
+  lockDom.window.__kadundaPanels.lock();
+  await sleep(20);
+  click(lockDom, '.kbModeBtn[data-kb-mode="legacy"]');
+  check('slider switches back to legacy while locked', lockDom.window.__keyboard.getMode() === 'legacy');
+  ['1', '2', '3', '4'].forEach((digit) => click(lockDom, '.numPad .btn[data-key="' + digit + '"]'));
+  check('PIN can be typed from the legacy numpad', lockDom.window.__kadundaLocked() === false);
+
+  lockDom.window.__kadundaPanels.lock();
+  await sleep(20);
+  ['1', '2', '3', '4'].forEach((digit) => keydown(lockDom, digit));
+  check('PIN can be typed from a physical keyboard', lockDom.window.__kadundaLocked() === false);
+
   console.log('\n=== KEYBOARD: KADUNDA chat composer ===');
   dom = makeDom('kadunda.html', 'kadunda', ['main.js', 'kadunda_flow.js', 'kadunda_panels.js']);
   await sleep(80);

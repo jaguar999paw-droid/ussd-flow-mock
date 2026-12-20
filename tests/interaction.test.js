@@ -38,7 +38,12 @@ function click(dom, sel) {
   el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
 }
 function key(dom, k) { click(dom, `.numPad .btn[data-key="${k}"]`); }
-function sym(dom, c) { click(dom, `.symbolPad [data-char="${c}"]`); }
+function sym(dom, c) {
+  const el = dom.window.document.querySelector(`.symbolPad [data-char="${c}"]`);
+  if (el) { el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); return; }
+  // Symbol row may be removed; fall back to physical-key injection.
+  dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: c, bubbles: true }));
+}
 function send(dom) { click(dom, `.actionsPad [data-action="send"]`); }
 function del(dom) { click(dom, `.actionsPad [data-action="del"]`); }
 function clear(dom) { click(dom, `.actionsPad [data-action="clear"]`); }

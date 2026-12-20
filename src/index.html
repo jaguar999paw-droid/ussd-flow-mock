@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
@@ -27,24 +29,24 @@
       </div>
     </div>
 
+    <div class="controls">
     <div class="btnSet navPad">
       <div class="keyboardCol">
         <div class="btn confirm" data-key="ok">OK</div>
-        <div class="btn" data-key="call">call</div>
+        <div class="btn end" data-key="end">end</div>
       </div>
       <div class="keyboardCol">
         <div class="btn up" data-key="up">⌃</div>
         <div class="btn down" data-key="down">⌄</div>
       </div>
-      <div class="keyboardCol">
-        <div class="btn cancel" data-key="back">‹</div>
-        <div class="btn" data-key="end">end</div>
-      </div>
     </div>
 
     <div class="keyboardSwitch" role="group" aria-label="Keyboard mode">
-      <button type="button" class="kbModeBtn" data-kb-mode="legacy" aria-pressed="true">123 T9</button>
-      <button type="button" class="kbModeBtn" data-kb-mode="qwerty" aria-pressed="false">ABC QWERTY</button>
+      <span class="kbSwitchLabel">KB</span>
+      <div class="kbSwitchTrack">
+        <button type="button" class="kbModeBtn" data-kb-mode="legacy" aria-pressed="true">123</button>
+        <button type="button" class="kbModeBtn" data-kb-mode="qwerty" aria-pressed="false">ABC</button>
+      </div>
     </div>
 
     <div class="btnSet numPad">
@@ -69,6 +71,7 @@
     </div>
 
     <div class="qwertyPad" id="qwertyPad" aria-label="QWERTY keyboard" hidden></div>
+    </div>
   </div>
 
   <script src="assets/main.js"></script>

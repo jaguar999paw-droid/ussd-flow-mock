@@ -1475,6 +1475,18 @@ function bindUI() {
   // Physical keyboard
   document.addEventListener('keydown', (e) => {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    // The KADUNDA lock screen owns its own four-digit PIN buffer. Route
+    // physical keys to it so a hardware keyboard can enter the password too.
+    if (typeof window.__kadundaLocked === 'function' && window.__kadundaLocked()) {
+      if (typeof window.__kadundaLockKey === 'function') {
+        const k = /^[0-9]$/.test(e.key) ? e.key
+          : (e.key === 'Backspace' || e.key === 'Delete' || e.key === '*') ? 'Backspace'
+          : (e.key === 'Enter' || e.key === '#') ? 'Enter'
+          : e.key === 'Escape' ? 'Escape' : null;
+        if (k) { e.preventDefault(); window.__kadundaLockKey(k); }
+      }
+      return;
+    }
     if (currentStatus === 'transition' || currentStatus === 'error') return;
 
     if (/^[0-9]$/.test(e.key)) {

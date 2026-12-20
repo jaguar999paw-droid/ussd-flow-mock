@@ -32,8 +32,8 @@ function kpSwitch(on) {
   return `<span class="kpSwitch${on ? ' on' : ''}" aria-hidden="true"><i></i></span>`;
 }
 
-function kpSection(title) {
-  return `<div class="kpSection">${kHtmlEsc(title)}</div>`;
+function kpSection(title, cls) {
+  return `<div class="kpSection${cls ? ' ' + cls : ''}">${kHtmlEsc(title)}</div>`;
 }
 
 function kpHead(title, sub) {
@@ -183,7 +183,26 @@ function kBootDone() {
   kLockShow();
 }
 
+function kPinStateLoad() {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem('kadunda_lock_v1') || 'null');
+    if (raw && typeof raw === 'object') {
+      K.pinTries = kInt(raw.tries, 0, 6, 0);
+      K.pinLockUntil = kNum(raw.until, 0, Date.now() + 300000, 0);
+    }
+  } catch (e) { /* storage may be unavailable */ }
+}
+function kPinStateSave() {
+  try {
+    sessionStorage.setItem('kadunda_lock_v1', JSON.stringify({ tries: K.pinTries, until: K.pinLockUntil }));
+  } catch (e) { /* storage may be unavailable */ }
+}
+function kPinStateClear() {
+  try { sessionStorage.removeItem('kadunda_lock_v1'); } catch (e) { /* ignore */ }
+}
+
 function kLockShow() {
+  kPinStateLoad();
   K.locked = true;
   if (typeof kPaintOk === 'function') kPaintOk();
   K.pinBuf = '';
@@ -202,7 +221,7 @@ function kLockShow() {
       <div class="kLockDate" id="kLockDate">${kDateString(new Date())}</div>
       <div class="kLockMsg" id="kLockMsg">Enter PIN</div>
       <div class="kLockDots" id="kLockDots"><i></i><i></i><i></i><i></i></div>
-      <div class="kLockHint" id="kLockHint">Demo PIN 1234</div>
+      <div class="kLockHint" id="kLockHint">4 digits required</div>
     </div>
     <div class="kLockFoot"><b class="kLockBrand">KDN</b> · digits to type · OK to unlock</div>`;
   display.appendChild(el);
@@ -218,8 +237,32 @@ function kLockPaint() {
   if (bat) bat.textContent = `▮ ${Math.round(K.battery)}%`;
 }
 
+function kPinCooldown() { return Math.max(0, (K.pinLockUntil || 0) - Date.now()); }
+function kPinPenalty() {
+  // 10s, 30s, 60s then 5 minutes after repeated wrong PINs.
+  if (K.pinTries < 3) return 0;
+  return [0, 0, 0, 10000, 30000, 60000, 300000][Math.min(K.pinTries, 6)];
+}
+function kLockCooldownMsg() {
+  const msg = document.getElementById('kLockMsg');
+  const hint = document.getElementById('kLockHint');
+  const secs = Math.ceil(kPinCooldown() / 1000);
+  if (msg) msg.textContent = `Too many attempts. Try again in ${secs}s.`;
+  if (hint) hint.textContent = 'Phone paused for your security';
+}
+
+function kActivity() {
+  K.lastActivity = Date.now();
+}
+function kIdleLock() {
+  if (!K.lastActivity || K.boot || K.locked || K.stage || K.saverActive) return;
+  if (Date.now() - K.lastActivity > 180000) kLockShow();
+}
+
 function kLockKey(key) {
   if (!K.locked) return false;
+  kActivity();
+  if (kPinCooldown() > 0) { kLockCooldownMsg(); return true; }
   if (/^[0-9]$/.test(key)) {
     if (K.pinBuf.length < 4) K.pinBuf += key;
     kBeep(980, 20);
@@ -245,19 +288,29 @@ function kLockKey(key) {
 }
 
 function kLockCheck() {
-  if (K.pinBuf === String(K.ui.pin || '1234')) {
+  if (!K.locked || kPinCooldown() > 0) { if (kPinCooldown() > 0) kLockCooldownMsg(); return; }
+  if (kPinVerify(K.pinBuf)) {
+    K.pinTries = 0;
+    K.pinLockUntil = 0;
+    kPinStateClear();
     kUnlock();
     return;
   }
   K.pinTries++;
   K.pinBuf = '';
+  const wait = kPinPenalty();
+  if (wait) K.pinLockUntil = Date.now() + wait;
+  kPinStateSave();
   kLockPaint();
   const msg = document.getElementById('kLockMsg');
   const hint = document.getElementById('kLockHint');
   const el = document.getElementById('kLock');
   if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
-  if (msg) msg.textContent = K.pinTries < 3 ? 'Wrong PIN. Try again.' : 'Still wrong.';
-  if (hint) hint.textContent = K.pinTries >= 3 ? `Hint: demo PIN is ${K.ui.pin || '1234'}` : 'Demo PIN 1234';
+  if (wait) kLockCooldownMsg();
+  else {
+    if (msg) msg.textContent = 'Wrong PIN. Try again.';
+    if (hint) hint.textContent = '4 digits required';
+  }
   kBeep(220, 120);
   kVibrate(60);
   showToast('Wrong PIN');
@@ -1151,12 +1204,12 @@ async function kContactsImport() {
       let added = 0;
       kCommit((s) => {
         (picked || []).forEach((p) => {
-          const name = (p.name && p.name[0]) || 'Imported';
-          const number = (p.tel && p.tel[0]) || '';
+          const name = kAttr((p.name && p.name[0]) || 'Imported', 40) || 'Imported';
+          const number = kPhone((p.tel && p.tel[0]) || '');
           if (!number) return;
           const exists = (s.contacts || []).some((c) => c.number === number);
           if (exists) return;
-          s.contacts.push({ id: kId('ct'), name: String(name).slice(0, 40), number: String(number).slice(0, 20) });
+          s.contacts.push({ id: kId('ct'), name, number });
           added += 1;
         });
       });
@@ -1187,12 +1240,12 @@ function kContactsImportVcf() {
         cards.forEach((card) => {
           const nameM = card.match(/\nFN[^:]*:([^\r\n]+)/i) || card.match(/\nN[^:]*:([^\r\n]+)/i);
           const telM = card.match(/\nTEL[^:]*:([^\r\n]+)/i);
-          const name = nameM ? nameM[1].trim().replace(/;/g, ' ') : '';
-          const number = telM ? telM[1].trim() : '';
+          const name = kAttr(nameM ? nameM[1].trim().replace(/;/g, ' ') : '', 40) || 'Imported';
+          const number = kPhone(telM ? telM[1].trim() : '');
           if (!number) return;
           const exists = (s.contacts || []).some((c) => c.number === number);
           if (exists) return;
-          s.contacts.push({ id: kId('ct'), name: (name || 'Imported').slice(0, 40), number: number.slice(0, 20) });
+          s.contacts.push({ id: kId('ct'), name, number });
           added += 1;
         });
       });
@@ -1276,32 +1329,54 @@ function kSettingsPanel(focus) {
       .map(([id, img]) => `<button class="kpWall${K.ui.wall === id ? ' on' : ''}" type="button" data-pact="wl:${id}"><img src="${img}" alt=""><span>${kWallLabel ? kWallLabelFor(id) : id}</span></button>`).join('');
     const saver = K_SAVERS.map((s) => `<button class="kpPill${K.ui.saver === s ? ' on' : ''}" type="button" data-pact="sv:${s}">${s === 0 ? 'Off' : s + 's'}</button>`).join('');
     const rings = K_RINGTONES.map((r) => `<button class="kpPill${K.ui.ringtone === r ? ' on' : ''}" type="button" data-pact="rn:${r}">${kRingLabelFor(r)}</button>`).join('');
-    // Compact single-purpose layout: one short header, grouped sections,
-    // no placeholder values in rows that have none.
+    const sizes = (typeof K_SCREEN_SIZES !== 'undefined' ? K_SCREEN_SIZES : ['compact','normal','large','xlarge']).map((sz) => {
+      const label = (typeof K_SCREEN_LABELS !== 'undefined' && K_SCREEN_LABELS[sz]) ? K_SCREEN_LABELS[sz] : sz;
+      return `<button class="kpPill${(K.ui.screen || 'normal') === sz ? ' on' : ''}" type="button" data-pact="sz:${sz}">${label}</button>`;
+    }).join('');
+    // Every setting is its own themed bar. Label and value are separate spans
+    // so a long name truncates instead of stretching the row or fading out.
+    const myName = kState().profile.name || 'Friend';
     const html = `
       ${kpHead('Settings')}
-      <div class="kpScrollArea">
-      ${kpSection('Display')}
-      <div class="kpThemeRow">${themes}</div>
-      <div class="kpWallRow">${walls}</div>
-      <div class="kpField"><span>Screensaver</span><div class="kpPills">${saver}</div></div>
-      <button class="kpToggleRow" type="button" data-pact="status"><span>Status bar</span>${kpSwitch(K.ui.statusBar)}</button>
-      ${kpSection('Sound')}
-      <button class="kpToggleRow" type="button" data-pact="beeps"><span>Key beeps</span>${kpSwitch(K.ui.beeps)}</button>
-      <button class="kpToggleRow" type="button" data-pact="vibrate"><span>Vibration</span>${kpSwitch(K.ui.vibrate)}</button>
-      <div class="kpField"><span>Ringtone</span><div class="kpPills">${rings}</div></div>
-      ${kpSection('Phone')}
-      <button class="kpRowBtn" type="button" data-pact="name"><span>My name</span><b>${kHtmlEsc(kState().profile.name || 'Friend')}</b></button>
-      <button class="kpRowBtn" type="button" data-pact="pin"><span>Change PIN</span></button>
-      <button class="kpRowBtn" type="button" data-pact="lock"><span>Lock phone</span></button>
-      <button class="kpRowBtn" type="button" data-pact="restart"><span>Restart</span></button>
-      <button class="kpRowBtn" type="button" data-pact="power"><span>Power off</span></button>
-      ${kpSection('Info')}
-      <button class="kpRowBtn" type="button" data-pact="tailnet"><span>Tailnet test card</span></button>
-      <button class="kpRowBtn" type="button" data-pact="about"><span>About KADUNDA</span></button>
-      <button class="kpRowBtn" type="button" data-pact="secret"><span>Secret codes</span></button>
-      <button class="kpRowBtn danger" type="button" data-pact="clear"><span>Clear KADUNDA data</span></button>
-      <button class="kpRowBtn" type="button" data-pact="mpesa"><span>Open M-PESA mock</span></button>
+      <div class="kpScrollCue" id="kSettingsScrollCue" aria-hidden="true" hidden>↕ more below</div>
+      <div class="kpScrollArea kpSettingsScroll">
+        ${kpSection('Display', 'kpSetSection')}
+        <div class="kpGroup kpSettingsGroup">
+          <div class="kpGroupLabel">Theme</div>
+          <div class="kpThemeRow">${themes}</div>
+          <div class="kpGroupLabel">Wallpaper</div>
+          <div class="kpWallRow">${walls}</div>
+          <div class="kpGroupLabel">Screen size</div>
+          <div class="kpPillRow">${sizes}</div>
+          <div class="kpGroupLabel">Screensaver</div>
+          <div class="kpPillRow">${saver}</div>
+          <button class="kpToggleRow kpSetBar${K.ui.statusBar ? ' on' : ''}" type="button" data-pact="status"><span class="kpBarLabel">Status bar</span>${kpSwitch(K.ui.statusBar)}</button>
+        </div>
+
+        ${kpSection('Sound', 'kpSetSection')}
+        <div class="kpGroup kpSettingsGroup">
+          <button class="kpToggleRow kpSetBar${K.ui.beeps ? ' on' : ''}" type="button" data-pact="beeps"><span class="kpBarLabel">Key beeps</span>${kpSwitch(K.ui.beeps)}</button>
+          <button class="kpToggleRow kpSetBar${K.ui.vibrate ? ' on' : ''}" type="button" data-pact="vibrate"><span class="kpBarLabel">Vibration</span>${kpSwitch(K.ui.vibrate)}</button>
+          <div class="kpField kpSetBar"><span class="kpBarLabel">Ringtone</span><div class="kpPills">${rings}</div></div>
+        </div>
+
+        ${kpSection('Phone', 'kpSetSection')}
+        <div class="kpGroup kpSettingsGroup">
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="name"><span class="kpBarLabel">My name</span><b class="kpBarValue" title="${kHtmlEsc(myName)}">${kHtmlEsc(myName)}</b></button>
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="pin"><span class="kpBarLabel">Change PIN</span></button>
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="lock"><span class="kpBarLabel">Lock phone</span></button>
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="restart"><span class="kpBarLabel">Restart</span></button>
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="power"><span class="kpBarLabel">Power off</span></button>
+        </div>
+
+        ${kpSection('Info', 'kpSetSection')}
+        <div class="kpGroup kpSettingsGroup">
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="tailnet"><span class="kpBarLabel">Tailnet test card</span></button>
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="about"><span class="kpBarLabel">About KADUNDA</span></button>
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="secret"><span class="kpBarLabel">Secret codes</span></button>
+          <button class="kpRowBtn kpSetBar danger" type="button" data-pact="clear"><span class="kpBarLabel">Clear KADUNDA data</span></button>
+          <button class="kpRowBtn kpSetBar" type="button" data-pact="mpesa"><span class="kpBarLabel">Open M-PESA mock</span></button>
+        </div>
       </div>`;
     kPanelBody(html, {
       hint: '↕ scroll · OK change · * back',
@@ -1313,11 +1388,15 @@ function kSettingsPanel(focus) {
       },
       action: (act) => kSettingsAction(act),
     });
+    const area = document.querySelector('.kpSettingsScroll');
+    if (area && area.addEventListener) area.addEventListener('scroll', kSettingsScrollFx, { passive: true });
+    kSettingsScrollFx();
     if (focus === 'sound') {
       const c = document.querySelector('.content');
       if (c) {
         const sound = Array.from(c.querySelectorAll('.kpSection')).find((s) => /Sound/.test(s.textContent));
-        if (sound) c.scrollTop = sound.offsetTop - 10;
+        if (sound && area) area.scrollTop = Math.max(0, sound.offsetTop - 6);
+        else if (sound) c.scrollTop = Math.max(0, sound.offsetTop - 10);
       }
     }
   });
@@ -1330,15 +1409,39 @@ function kRingLabelFor(id) {
   return { nokia: 'Nokia', beep: 'Beep', mosquito: 'Mosquito', ascend: 'Ascend' }[id] || id;
 }
 
+// The settings page scrolls inside its own area so the header stays put.
+// Older panels still scroll the .content well directly.
 function scrollContent(dy) {
   const c = document.querySelector('.content');
-  if (c) c.scrollTop += dy;
+  if (!c) return;
+  const inner = c.querySelector('.kpSettingsScroll');
+  if (inner && inner.scrollHeight > inner.clientHeight + 2) {
+    inner.scrollTop += dy;
+    kSettingsScrollFx();
+    return;
+  }
+  c.scrollTop += dy;
+}
+
+// Toggle edge-fade and the "more below" cue from real scroll metrics.
+function kSettingsScrollFx() {
+  const area = document.querySelector('.kpSettingsScroll');
+  if (!area) return;
+  const canScroll = area.scrollHeight > area.clientHeight + 2;
+  const atTop = area.scrollTop <= 2;
+  const atEnd = area.scrollTop + area.clientHeight >= area.scrollHeight - 2;
+  area.classList.toggle('can-scroll', canScroll);
+  area.classList.toggle('at-top', atTop);
+  area.classList.toggle('at-end', atEnd);
+  const cue = document.getElementById('kSettingsScrollCue');
+  if (cue) cue.hidden = !(canScroll && !atEnd);
 }
 
 function kSettingsAction(act) {
   if (act.startsWith('th:')) { kSetTheme(act.slice(3)); kSettingsPanel(); return; }
   if (act.startsWith('wl:')) { kSetWall(act.slice(3)); kSettingsPanel(); return; }
   if (act.startsWith('sv:')) { K.ui.saver = Number(act.slice(3)); kSaveUi(); kSaverReset(); kSettingsPanel(); return; }
+  if (act.startsWith('sz:')) { if (typeof kSetScreen==='function') kSetScreen(act.slice(3)); kSettingsPanel(); return; }
   if (act.startsWith('rn:')) { K.ui.ringtone = act.slice(3); kSaveUi(); kPlayRingtone(act.slice(3)); kSettingsPanel(); return; }
   if (act === 'beeps') { kToggleBeeps(); kSettingsPanel(); return; }
   if (act === 'vibrate') { kToggleVibrate(); kSettingsPanel(); return; }
@@ -1846,7 +1949,8 @@ function kPinPrompt() {
     dataset: (value) => {
       const pin = String(value || getLastUserInput() || '').replace(/\D/g, '');
       if (!/^\d{4}$/.test(pin)) return showError('PIN must be 4 digits').then(kPinPrompt);
-      K.ui.pin = pin;
+      K.ui.pinSalt = kPinSalt();
+      K.ui.pinHash = kPinHash(pin, K.ui.pinSalt);
       kSaveUi();
       showToast('PIN updated');
       kSettingsPanel();
@@ -1864,7 +1968,8 @@ function kpListNav(key, acts, run, back) {
   if (key === 'Enter') {
     const el = document.querySelector('.content .kpSel');
     const act = el && el.getAttribute('data-pact');
-    if (act) run(act); else if (acts[0]) run(acts[0]);
+    if (!act) return true;          // no selection: OK without nav does nothing
+    run(act);
     return true;
   }
   const nodes = Array.from(document.querySelectorAll('.content [data-pact]'));
@@ -1981,6 +2086,10 @@ function kSpeechText() {
       else if (status === 'options') text = 'Menu. ' + text;
     }
   }
+  // Never read a PIN or a one-time code aloud through the screen reader.
+  if (/PIN|one-time|OTP|code/i.test(String(text || ''))) {
+    text = String(text).replace(/\b\d{4,6}\b/g, 'digits hidden');
+  }
   return String(text || '').replace(/\s+/g, ' ').trim().slice(0, 280);
 }
 
@@ -2030,6 +2139,8 @@ function kSpeakScreen() {
 
 window.__kadundaSpeak = kSpeakScreen;
 window.__kadundaSpeechText = kSpeechText;
+window.__kadundaLocked = () => !!K.locked;
+window.__kadundaLockKey = (k) => kLockKey(k);
 
 // -------------------------------------------------------------- key router
 
@@ -2136,7 +2247,26 @@ function kPanelClick(e) {
   }
 
   if (K.locked) {
+    // Allow the keyboard mode slider to work so the user can switch to the
+    // numbers (123/legacy) keypad to enter the PIN.
+    if (e.target.closest('.kbModeBtn')) return false;
+
+    const qKey = e.target.closest('.qKey[data-qchar], .qKey[data-qaction]');
     const keyEl = e.target.closest('.btn[data-key], .act[data-action]');
+    if (qKey) {
+      const action = qKey.getAttribute('data-qaction') || '';
+      const ch = qKey.getAttribute('data-qchar') || '';
+      // Let layout/shift pass through to main.js so the pads can be rebuilt;
+      // handle PIN-relevant keys locally (digits, backspace, send).
+      if (action === 'layout' || action === 'shift') return false;
+      e.preventDefault();
+      e.stopPropagation();
+      if (/^[0-9]$/.test(ch)) kLockKey(ch);
+      else if (action === 'backspace') kLockKey('Backspace');
+      else if (action === 'send') kLockKey('Enter');
+      // ignore letters/symbols/space on lock screen
+      return true;
+    }
     e.preventDefault();
     e.stopPropagation();
     if (keyEl) {
@@ -2146,7 +2276,8 @@ function kPanelClick(e) {
       else if (k === '*' || k === 'back') kLockKey('Backspace');
       else kLockKey('Escape');
     } else {
-      kLockKey('Escape');
+      // Taps on the lock overlay itself should not dismiss it.
+      return true;
     }
     return true;
   }
@@ -2163,15 +2294,6 @@ function kPanelClick(e) {
 
   if (K.stage) return false;
 
-  // Apps nav-pad button toggles the app grid. Handled here because this
-  // capture handler runs before the button's own listener; stopPropagation
-  // keeps it single-shot.
-  if (e.target.closest('.btn[data-key="apps"]')) {
-    e.preventDefault();
-    e.stopPropagation();
-    kAppsToggle();
-    return true;
-  }
 
   // Landing page buttons and on-screen keys.
   if (document.getElementById('kHomePage')) {
@@ -2287,6 +2409,14 @@ function kPulseControl(el) {
   clearTimeout(el._kPressTimer);
   el._kPressTimer = setTimeout(() => el.classList.remove('kPressed'), 280);
 }
+(function kIdleBind() {
+  document.addEventListener('pointerdown', () => { kActivity(); kIdleLock(); }, true);
+  document.addEventListener('keydown', () => { kActivity(); kIdleLock(); }, true);
+  document.addEventListener('visibilitychange', () => {
+    kActivity();
+    if (document.visibilityState === 'hidden' && !K.locked && !K.boot) kLockShow();
+  });
+})();
 (function kPulseBind() {
   document.addEventListener('pointerdown', (e) => {
     const el = e.target && e.target.closest ? e.target.closest('.btn, .sym, .act') : null;
@@ -2341,10 +2471,13 @@ function kPulseControl(el) {
 })();
 
 // Test/demo hooks.
-window.__kadundaPanels = {
+// Test/automation hooks stay off the public Funnel origin.
+const kLocalDebug = ['localhost', '127.0.0.1', '::1'].indexOf(location.hostname) !== -1 ||
+  location.protocol === 'file:';
+if (kLocalDebug) window.__kadundaPanels = {
   bootSkip: kBootDone,
   lock: kLockShow,
-  unlock: (pin) => { K.pinBuf = String(pin || K.ui.pin); kLockCheck(); },
+  unlock: (pin) => { K.pinBuf = String(pin == null ? '1234' : pin); kLockCheck(); },
   home: kHomePageShow,
   apps: kLauncherShow,
   isLocked: () => K.locked,
@@ -2354,4 +2487,6 @@ window.__kadundaPanels = {
   speak: kSpeakScreen,
   speechText: kSpeechText,
   stopSpeech: kSpeechStop,
+  setScreen: (size) => { if (typeof kSetScreen === 'function') kSetScreen(size); },
+  screen: () => (K.ui && K.ui.screen) || 'normal',
 };

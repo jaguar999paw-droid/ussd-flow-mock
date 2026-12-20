@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
@@ -56,41 +58,30 @@
       </div>
     </div>
 
+    <div class="controls">
     <!-- Brand plate on the phone body (KDN = short for KADUNDA). -->
     <div class="kBrandRow">
       <div class="kBrand" role="img" aria-label="KDN, short for Kadunda" title="KDN — Kadunda">KDN</div>
     </div>
 
-    <!-- Nine navigation keys, laid out as a 3×3 panel:
-         call / up / end · left / OK / right · back / down / apps. -->
+    <!-- Navigation keys: compact pad (no call, no back, no apps key, no symbol row). End = back/lock. -->
     <div class="btnSet navPad" role="group" aria-label="Navigation keys">
-      <div class="btn call" data-key="call" role="button">call</div>
-      <div class="btn up" data-key="up" role="button" aria-label="Up">⌃</div>
-      <div class="btn end" data-key="end" role="button">end</div>
       <div class="btn left" data-key="left" role="button" title="Left / page up" aria-label="Left">‹</div>
+      <div class="btn up" data-key="up" role="button" aria-label="Up">⌃</div>
+      <div class="btn right" data-key="right" role="button" title="Right / page down" aria-label="Right">›</div>
+      <div class="btn end" data-key="end" role="button" title="Back / lock (Esc)">end</div>
       <div class="btn confirm okBig" data-key="ok" role="button" aria-label="OK — tap to confirm, hold to speak this screen" title="Tap: confirm · Hold: speak this screen">
         <span class="okWord">OK</span><span class="okHint" id="kOkHint">Send</span>
       </div>
-      <div class="btn right" data-key="right" role="button" title="Right / page down" aria-label="Right">›</div>
-      <div class="btn cancel" data-key="back" role="button" title="Back (Esc / *)">‹ back</div>
       <div class="btn down" data-key="down" role="button" aria-label="Down">⌄</div>
-      <div class="btn appskey" id="kAppsKey" data-key="apps" role="button" title="Apps — open the app grid" aria-label="Apps">▦</div>
-    </div>
-
-    <div class="symbolPad" aria-label="Symbol keys">
-      <div class="sym" data-char="+">+</div>
-      <div class="sym" data-char="-">−</div>
-      <div class="sym" data-char=".">.</div>
-      <div class="sym" data-char="/">/</div>
-      <div class="sym" data-char="@">@</div>
-      <div class="sym" data-char="_">_</div>
-      <div class="sym" data-char="*">*</div>
-      <div class="sym" data-char="#">#</div>
     </div>
 
     <div class="keyboardSwitch" role="group" aria-label="Keyboard mode">
-      <button type="button" class="kbModeBtn" data-kb-mode="legacy" aria-pressed="true">123 T9</button>
-      <button type="button" class="kbModeBtn" data-kb-mode="qwerty" aria-pressed="false">ABC QWERTY</button>
+      <span class="kbSwitchLabel">KB</span>
+      <div class="kbSwitchTrack">
+        <button type="button" class="kbModeBtn" data-kb-mode="legacy" aria-pressed="true">123</button>
+        <button type="button" class="kbModeBtn" data-kb-mode="qwerty" aria-pressed="false">ABC</button>
+      </div>
     </div>
 
     <div class="btnSet numPad">
@@ -115,6 +106,7 @@
     </div>
 
     <div class="qwertyPad" id="qwertyPad" aria-label="QWERTY keyboard" hidden></div>
+    </div>
   </div>
 
   <script src="assets/main.js"></script>

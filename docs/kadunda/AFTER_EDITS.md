@@ -434,3 +434,91 @@ no inline script/style, no `eval`, `connect-src 'none'`. A Termux wrapper can
 provide `window.__termuxTts(text)` to call `termux-tts-speak` without changing
 the page. Suites: interaction 48/48 · security 33/33 · smoke 19 branches
 `crash=false` · kadunda 159/159 · keyboard 50/50.
+
+## Pass 4 — 2026-12-20 (input + legibility)
+
+**Before:** on the PIN screen a tap on the keyboard switch was intercepted by
+the retro layer, so the user was stuck on whichever keypad was active and
+could not switch to the numbers pad to type the password. The two mode buttons
+were large, the QWERTY/numpad keys tall, several glows were wide and saturated,
+and small written text was hard to read on the LCD.
+
+**After:**
+
+| Area | Change |
+| --- | --- |
+| Lock screen | The KB slider stays live; QWERTY `#123` digits, legacy numpad digits and physical digits all fill the PIN. `End` re-locks for a quick second test. |
+| Shared engine | `main.js` asks `__kadundaLocked()` first and forwards keys through `__kadundaLockKey()` so the two layers never both consume a keystroke. |
+| Slider | A thin pill-shaped `KB` control replaces the two wide buttons on all three pages; height and shadow kept minimal. |
+| Keys | Numpad `4px 0 3px` and QWERTY `4px 0` padding (was 7px) with tighter row gaps reclaim keypad height. |
+| Shadows | Display inset glow 46px → 12px; header/brand/soft-key accent blooms and LED/torch spreads reduced or removed, leaving hairline neutral edges. |
+| Text | `.content` 1.6rem/600/1.6 line-height; KADUNDA menu lines clamp(12px,1.8vh,14px)/700; panel body text 600 — all still local CSS, no inline styles. |
+| Settings | Launcher Settings now opens the grouped rich panel; groups stay intact after a theme change and the selected swatch updates in place. |
+| Launcher | 3 equal stretching columns with `overflow-y:auto` and `grid-auto-rows`, so tiles spread across the screen and more apps can be added. |
+| SW | `kdn-v11` so installed clients fetch the new shell on next load. |
+
+CSP is unchanged: no network calls, no `eval`, no inline script/style,
+`connect-src 'none'`. Tests: interaction 48/48 · security 33/33 · smoke 19
+`crash=false` · kadunda 163/163 · keyboard 63/63.
+
+## Pass 5 — 2026-12-20 (platform scale: preferences + responsive shell)
+
+**Before:** personalisation existed but screen size was fixed, landscape kept
+the portrait keypad stack, and the nav pad carried duplicate/never-used keys
+(`call`, `back`, `apps`) plus an always-visible symbol row.
+
+**After:**
+
+| Area | Change |
+| --- | --- |
+| Preferences | Settings groups remain isolated (Display/Sound/Phone/Info) and now include Screen size; every choice persists locally — PIN, wallpaper, ringtone, profile, playlists, theme and screen size. |
+| Screen size | `compact`/`normal`/`large`/`xlarge` presets change `.display` height, persist in `K.ui.screen`, and are selectable in Settings or the text menu. |
+| Landscape | `.controls` wrapper + media query split the phone into a `"screen controls"` grid so buttons sit beside the screen. |
+| Keys | Removed `call`, `back`, `apps` and the symbol row; six-key nav pad; Apps via Home tile. Symbols still available via QWERTY `#123`. |
+| SW | `kdn-v13` so installed clients fetch the new shell. |
+
+CSP unchanged: no network calls, no `eval`, no inline script/style,
+`connect-src 'none'`. Tests: interaction 48/48 · security 33/33 · smoke 19
+`crash=false` · kadunda 172/172 · keyboard 63/63.
+
+## Pass 6 — 2026-12-20 (security hardening)
+
+**Before:** plaintext PIN in preferences, unlimited guesses with a visible PIN
+hint, unsanitised localStorage objects on render, always-on debug hooks, no
+idle lock.
+
+**After:** salted PIN hash + one-time migration; cooldown persisted across
+reload; all persisted fields shape-checked and length-bounded; image URLs
+allowlisted; ratings clamped; debug hooks local-only; 3-minute idle and
+tab-hide auto-lock; PIN/OTP digits not spoken; referrer/robots hardening;
+loopback-only server behind Funnel. SW `kdn-v14`.
+
+CSP unchanged: no network calls, no `eval`, no inline script/style,
+`connect-src 'none'`. Tests: interaction 48/48 · security 33/33 · smoke 19
+`crash=false` · kadunda 184/184 · keyboard 63/63.
+
+## Pass 7 — 2026-12-20 (settings legibility pass)
+
+**Before:** settings options were thin, low-contrast rows; long values shared
+the label's space and could stretch or fade; the scroll area had no visible
+edge treatment.
+
+**After:** each option is a full themed bar with its own background from the
+active theme, a full-strength label/value split, ellipsis truncation, larger
+type and roomier padding. Enabled toggles and selected chips get an accent
+inset. The scroll area fades only at real edges, shows a "more below" cue, and
+arrow keys scroll inside it while the header stays put. High-contrast and
+short-screen variants are preserved. SW `kdn-v15`.
+
+CSP unchanged: no network calls, no `eval`, no inline script/style,
+`connect-src 'none'`. Tests: interaction 48/48 · security 33/33 · smoke 19
+`crash=false` · kadunda 189/189 · keyboard 63/63.
+
+## Pass 8 — 2026-12-20 (test stability)
+
+**Before:** a security assertion searched the entire serialised session store
+for the demo PIN digits; timestamp digits caused intermittent failures.
+
+**After:** the assertion inspects stored field values only. Negative cases were
+verified (PIN as string field, inside a message, or as a number) and five full
+suite runs pass. No application code changed in this pass.

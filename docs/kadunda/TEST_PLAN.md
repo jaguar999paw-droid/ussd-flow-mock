@@ -26,8 +26,8 @@ Expected at the time of writing:
 | interaction | 48 passed, 0 failed |
 | security | 33 passed, 0 failed |
 | smoke | 19 branches, crash=false |
-| kadunda | 159 passed, 0 failed |
-| keyboard | 50 passed, 0 failed |
+| kadunda | 163 passed, 0 failed |
+| keyboard | 63 passed, 0 failed |
 
 The two former security failures (`favourite amounts are integers only` and
 `tampered contact name is escaped on render`) are fixed: the stored-favourites
@@ -222,3 +222,32 @@ Nothing is synchronised — that is by design for this prototype.
 - [ ] The mode switch swaps the keypad area on all three pages; T9 `5` cycles j/k/l in free text only.
 - [ ] OK's hint matches the current screen and a held OK does not double-confirm.
 - [ ] Hold-to-speak either voices the screen or reports plainly that speech is unavailable.
+- [ ] On the PIN lock screen the KB slider still switches 123 ⇄ ABC; digits are accepted from the legacy numpad, the QWERTY `#123` layout and a physical keyboard.
+- [ ] Launcher tiles fill the grid evenly (3 columns, stretch, scroll) instead of clustering in the middle.
+- [ ] Settings opens the grouped rich panel; changing a theme there updates the selection in place.
+- [ ] Screen text is bold/readable; key glows stay tight and neutral rather than wide and coloured.
+
+## Additional manual security checks (post-hardening)
+
+- Wrong PIN four times: hints never show `1234`; a cooldown appears and
+  survives a reload of the same tab.
+- Correct PIN after cooldown unlocks and clears the stored attempt counter.
+- Leave the phone untouched for 3 minutes (or switch tabs and return): it
+  returns to the lock screen.
+- Open the public Funnel URL in DevTools: `window.__kadundaPanels` is undefined.
+- Paste `<img src=x onerror=...>` into contacts/messages/chat: it renders as
+  text, never executes.
+- Inspect `kadunda_ui_v1`: no `pin` field; only `pinHash` and `pinSalt`.
+
+## Additional manual checks (settings bars)
+
+- Open Settings in each of the five themes: every option bar changes colour
+  with the theme; no bar keeps a fixed green/grey background.
+- Set a very long name in **My name**: it ends in `…`, does not push the bar
+  wider, and the full value is available on hover/long press.
+- Scroll with the arrow keys: the "Settings" header stays fixed, the top and
+  bottom edges fade only when there is more content, and "↕ more below"
+  disappears at the end.
+- Toggle Status bar / Key beeps / Vibration: the whole bar gains an accent
+  stripe in addition to the switch state.
+- Enable high contrast: bars become black with bright green borders and text.

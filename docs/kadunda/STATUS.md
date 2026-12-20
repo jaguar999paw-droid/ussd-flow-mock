@@ -196,3 +196,107 @@ service-worker cache name in `src/sw.js` when shell assets change.
   paper textures and the "static" poster were replaced (world-map poster
   "Atlas in Colour"); stored `lcd`/`paper`/`grid` wallpaper settings
   migrate to Sunset on load. Twelve local images total.
+
+## Update — 2026-12-20 (input, launcher and readability pass)
+
+- **PIN entry on the lock screen:** the keyboard-mode slider is no longer
+  swallowed by KADUNDA's lock-screen capture handler, so `123 ⇄ ABC` works
+  while the phone is locked. Digits typed from the QWERTY `#123` layout, the
+  legacy numpad or a physical keyboard all feed the same four-digit PIN buffer.
+  `window.__kadundaLocked()` / `__kadundaLockKey()` are the small hooks that
+  let the shared engine defer to the lock screen without leaking state.
+- **Keyboard slider:** the two wide `123 T9` / `ABC QWERTY` buttons became a
+  slender segmented `KB` control (pill track, 8px labels) on all three pages.
+  QWERTY keys and numpad keys were made shallower to reclaim screen height.
+- **Shadows:** the large coloured glows (display backlight 46px, header/brand
+  accent bloom, soft-key accent glow, LED and torch spreads) were tightened to
+  short neutral shadows so they read as hardware edges, not coloured haze.
+- **Readability:** screen content is bolder and larger with a 1.6 line-height;
+  KADUNDA menu lines are 12–14px/700 weight and panel body text is 600 weight.
+- **Settings entry:** the launcher Settings tile now prefers the rich, grouped
+  `kSettingsPanel()` (Display / Sound / Phone / Info) and only falls back to
+  the classic text menu if that panel is unavailable.
+- **Launcher:** the grid fills the available area with three equal, stretching
+  columns and scrolls for additional apps instead of centring nine tiles.
+- CSP unchanged (`connect-src 'none'`, no inline script/style, no `eval`).
+  Service-worker cache `kdn-v10` → `kdn-v11`.
+- Suites: interaction 48/48 · security 33/33 · smoke 19 (`crash=false`) ·
+  kadunda 163/163 · keyboard 63/63.
+
+## Update — 2026-12-20 (platform preferences + responsive shell)
+
+- **Platform framing:** KADUNDA is being positioned for broad Kenyan
+  adoption, so personal preferences are first-class and all local. The rich
+  Settings panel now carries an explicit **Screen size** group alongside
+  Theme / Wallpaper / Screensaver (Display), Sound (beeps, vibration,
+  ringtone), Phone (name, Change PIN, lock, restart, power) and Info. PIN,
+  wallpapers, ringtones, profiles and playlists were already persisted in
+  `kadunda_ui_v1` / `kadunda_v1`; nothing was moved off-device.
+- **Screen sizes:** four enumerated presets — `compact`, `normal`, `large`,
+  `xlarge` — in `K.ui.screen` / `body[data-kscreen]`, applied on boot and
+  persisted. Exposed as pills in Settings and as a cycle item in the classic
+  text menu; hooks: `__kadundaPanels.setScreen()` / `.screen()`.
+- **Landscape:** keypad/nav buttons are wrapped in `.controls`; in landscape
+  (`orientation: landscape` and short height) the shell becomes a two-column
+  grid (`"screen controls"`) — screen on one side, controls on the other —
+  with the screen sized to the viewport.
+- **Key cleanup:** removed the duplicate `call`, `back` and `apps` nav keys,
+  dropped the always-on symbol row (symbols remain reachable from the QWERTY
+  `#123` layout), leaving a compact six-key nav pad. Apps open from the Home
+  page tile and the OK/`OK hint` actions.
+- CSP unchanged (`connect-src 'none'`, no inline script/style, no `eval`).
+  Service-worker cache `kdn-v11` → `kdn-v12` → `kdn-v13`.
+- Suites: interaction 48/48 · security 33/33 · smoke 19 (`crash=false`) ·
+  kadunda 172/172 · keyboard 63/63.
+
+## Update — 2026-12-20 (hardening pass)
+
+- **PIN:** no plaintext PIN in `kadunda_ui_v1`. Stored as a salted hash;
+  legacy `pin` values migrate once and are dropped. Failed attempts are rate
+  limited (10s → 30s → 60s → 5 min), persisted in `sessionStorage`, and leak no
+  hint. Debug hooks (`__kadundaPanels`) are only exposed on local origins, not
+  the public Funnel host.
+- **Storage:** every value reloaded from `kadunda_v1` is reduced to a known
+  shape, bounded length and safe URL scheme; ratings are clamped, phone numbers
+  filtered and poster URLs restricted to local `assets/` or `data:image`.
+  Prototype-polluting and oversized values are dropped.
+- **Privacy:** auto-lock on 3 minutes idle and on tab hide; screen reader
+  redacts PIN/OTP-length digit runs; `referrer: no-referrer` and `noindex`
+  meta tags on all three pages.
+- **Transport:** the local server is now bound to `127.0.0.1`; only Tailscale
+  Funnel publishes it. Strict CSP unchanged (`connect-src 'none'`).
+- SW cache `kdn-v13` → `kdn-v14`.
+- Suites: interaction 48/48 · security 33/33 · smoke 19 (`crash=false`) ·
+  kadunda 184/184 · keyboard 63/63.
+
+## Update — 2026-12-20 (settings option bars)
+
+- Settings now render every option as a dedicated **themed bar**: label and
+  value are separate spans, each bar gets a background derived from the active
+  theme's `--screen-bg` / `--screen-ink` / `--accent`, and enabled toggles get
+  an accent inset stripe.
+- Long values (e.g. My name) use ellipsis truncation with a `title` tooltip;
+  text keeps full foreground strength instead of fading into the bar.
+- Padding, minimum bar height and font sizes were increased for legibility,
+  with a reduced-density tier on short screens.
+- The settings scroll area now fades only at real scroll edges and shows a
+  "more below" cue; arrow-key scrolling targets the inner area so the header
+  stays visible.
+- SW cache `kdn-v14` → `kdn-v15`.
+- Suites: interaction 48/48 · security 33/33 · smoke 19 (`crash=false`) ·
+  kadunda 189/189 · keyboard 63/63.
+
+## Documentation index update — 2026-12-20
+
+- Added `docs/kadunda/SYSTEM_REQUIREMENTS_ANALYSIS.md` — compiled owner inputs
+  and decisions for the System Requirements Analysis, grouped into purpose,
+  functional, security/privacy, non-functional, deferred and source-trail
+  sections. Linked from `README.md`.
+
+## Test stability — 2026-12-20
+
+- Replaced the raw-substring PIN check in `tests/security.test.js` with a
+  parsed-value check so millisecond timestamps in the resume token cannot
+  trigger a false failure. Real PIN storage is still detected.
+- Five consecutive full-suite runs are green: interaction 48/48, security
+  33/33, smoke 19 (`crash=false`), kadunda 189/189, keyboard 63/63.

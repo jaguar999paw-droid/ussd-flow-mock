@@ -103,8 +103,26 @@ const send = (dom) => click(dom, '.actionsPad [data-action="send"]');
 
   const local = JSON.stringify(dom.window.localStorage);
   const session = JSON.stringify(dom.window.sessionStorage);
-  check('PIN not in localStorage', !local.includes('9182'));
-  check('PIN not in sessionStorage', !session.includes('9182'));
+
+  // A 4-digit PIN can appear by chance inside a millisecond timestamp in the
+  // resume token (e.g. 1797777918203). Check stored field values rather than
+  // doing a blind substring search over the whole serialised store.
+  function storesPin(store) {
+    const hasPin = (value) => {
+      if (typeof value === 'string') return value === '9182' || /(?<!\d)9182(?!\d)/.test(value);
+      if (typeof value === 'number') return String(value) === '9182';
+      if (Array.isArray(value)) return value.some(hasPin);
+      if (value && typeof value === 'object') return Object.values(value).some(hasPin);
+      return false;
+    };
+    return Object.keys(store).some((key) => {
+      let value = store.getItem(key);
+      try { value = JSON.parse(value); } catch (_) { /* keep the raw value */ }
+      return hasPin(value);
+    });
+  }
+  check('PIN not in localStorage', !storesPin(dom.window.localStorage));
+  check('PIN not in sessionStorage', !storesPin(dom.window.sessionStorage));
   check('PIN cleared from memory', dom.window.session.inputs.pin === null);
   check('no pin field in stored preferences', !/"pin"\s*:/.test(local + session));
 
